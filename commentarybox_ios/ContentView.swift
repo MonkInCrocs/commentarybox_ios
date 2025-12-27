@@ -22,10 +22,10 @@ struct ContentView: View {
                     Text("Tournaments")
                 }
             
-            ComparisonView()
+            PositionView()
                 .tabItem {
-                    Image(systemName: "flag.2.crossed.fill")
-                    Text("Compare")
+                    Image(systemName: "rosette")
+                    Text("Ranking")
                 }
             
             FavouriteView()

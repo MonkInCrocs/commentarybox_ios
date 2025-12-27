@@ -7,13 +7,9 @@
 
 import SwiftUI
 
-import SwiftUI
-
 struct HomePageButtonComponent<Destination: View>: View {
 
-    // MARK: - Configurable Properties
     let title: String
-    let gradient: LinearGradient
     let destination: Destination
 
     var body: some View {
@@ -21,37 +17,26 @@ struct HomePageButtonComponent<Destination: View>: View {
             destination
         } label: {
             ZStack {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(.ultraThinMaterial)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(gradient)
-                            .opacity(0.1)
-                    )
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(.thickMaterial)
 
                 Text(title)
                     .font(.title2)
                     .fontWeight(.semibold)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(.white)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 75)
-//            .padding(2)
+
         }
         .buttonStyle(.plain)
     }
 }
 
-
 #Preview {
     NavigationStack {
         HomePageButtonComponent(
             title: "Go to Details",
-            gradient: LinearGradient(
-                colors: [.blue, .purple],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
             destination: Text("Destination View")
                 .padding()
         )
