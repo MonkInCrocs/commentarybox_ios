@@ -13,54 +13,38 @@ struct LiveMatchCard: View {
     
     var body: some View {
         ZStack {
-            
-            // MARK: - Team 1 Glow (Bottom Leading)
-            RadialGradient(
+            // Background with Team Colors as accents
+            LinearGradient(
                 gradient: Gradient(colors: [
-                    match.team1.color.opacity(0.8),
-                    Color.clear
+                    match.team1.color.opacity(0.4),
+                    match.team2.color.opacity(0.4)
                 ]),
-                center: .bottomLeading,
-                startRadius: 20,
-                endRadius: 220
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
             )
+            .background(.thinMaterial) // HIG compliant depth effect
             
-            // MARK: - Team 2 Glow (Bottom Trailing)
-            RadialGradient(
-                gradient: Gradient(colors: [
-                    match.team2.color.opacity(0.8),
-                    Color.clear
-                ]),
-                center: .bottomTrailing,
-                startRadius: 20,
-                endRadius: 220
-            )
-            
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.white.opacity(0.08))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(Color.white.opacity(0.1))
-                )
-
-            
-            // MARK: - Content
-            VStack(spacing: 12) {
-                
+            // Content
+            VStack(spacing: 14) {
                 // Match Status + Type
                 HStack {
-                    Text(match.status)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Label(match.status, systemImage: "livephoto")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.red)
+                        .clipShape(Capsule())
                     
                     Spacer()
                     
                     Text(match.matchType)
                         .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
                 }
                 
                 // Teams Info
-                HStack {
+                HStack(alignment: .center) {
                     teamView(
                         match.team1,
                         alignment: .leading,
@@ -68,7 +52,12 @@ struct LiveMatchCard: View {
                         strikerName: match.strikerName
                     )
                     
-                    Spacer()
+                    VStack(spacing: 4) {
+                        Text("vs")
+                            .font(.caption.italic())
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(width: 30)
                     
                     teamView(
                         match.team2,
@@ -78,25 +67,36 @@ struct LiveMatchCard: View {
                     )
                 }
                 
-                // Sticker + Bowler
-                VStack(spacing: 4) {
-                    Text(match.stickerText)
-                        .font(.footnote.weight(.semibold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 4)
-                        .background(Color.white.opacity(0.12))
-                        .cornerRadius(8)
-                    
-//                    Text("Bowler: \(match.bowlerName)")
-//                        .font(.caption)
-//                        .foregroundStyle(.secondary)
+                // Stats & Win Probability
+                VStack(spacing: 8) {
+                    Divider()
+                        .opacity(0.5)
+
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Striker: **\(match.strikerName)**")
+                            Text("Bowler: \(match.bowlerName)")
+                        }
+                        .font(.caption)
+                        
+                        Spacer()
+                        
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text("Win Prob: **\(match.winProbability)**")
+                                .foregroundStyle(.blue)
+                        }
+                        .font(.caption)
+                    }
                 }
             }
-            .padding(.horizontal)     // inner padding
-            .padding(.vertical)
+            .padding(16)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .frame(height: 170)
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .strokeBorder(.white.opacity(0.2), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.1), radius: 10, x: 0, y: 5)
     }
 }
 
@@ -170,6 +170,9 @@ private func teamView(
             stickerText: "Need 38 from 22 balls",
             bowlerName: "Mitchell Starc",
             strikerName: "Virat Kohli",
+            runsMade: "145",
+            runsRequired: "38",
+            winProbability: "65%",
             battingSide: .team1
         )
     )

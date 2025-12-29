@@ -9,45 +9,37 @@ import SwiftUI
 
 struct TeamRankingListView: View {
 
-    let teams: [Team]
+    let teams: [AvoidConflictTeam]
     let format: RankingMatchFormat
 
     var body: some View {
         VStack(spacing: 12) {
             ForEach(Array(teams.enumerated()), id: \.element.id) { index, team in
-                ZStack {
-                    LinearGradient(
-                        colors: [
-                            team.color.opacity(0.6),
-                            Color.clear
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
+                HStack(spacing: 16) {
+                    Text("\(index + 1)")
+                        .font(.headline)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 30)
 
-                    HStack(spacing: 12) {
+                    Image(systemName: team.logo)
+                        .font(.title3)
+                        .foregroundColor(team.color)
+                        .frame(width: 30)
 
-                        Text("#\(index + 1)")
-                            .font(.title3)
-                            .fontWeight(.bold)
+                    Text(team.name)
+                        .font(.headline)
 
-                        Image(systemName: team.logo)
-                            .font(.title2)
-                            .foregroundColor(team.color)
+                    Spacer()
 
-                        Text(team.name)
-                            .font(.title3)
-                            .fontWeight(.semibold)
-
-                        Spacer()
-
-                        Text("124 pts")
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("124")
                             .font(.headline)
+                        Text("points")
+                            .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
-                    .padding(.horizontal)
                 }
-                .frame(height: 75)
+                .padding()
                 .background(.thickMaterial)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
             }

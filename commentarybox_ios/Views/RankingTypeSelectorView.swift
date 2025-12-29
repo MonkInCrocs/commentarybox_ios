@@ -19,16 +19,22 @@ struct RankingTypeSelectorView<T: Identifiable & RawRepresentable>: View where T
                     selected = option
                 } label: {
                     Text(option.rawValue)
-                        .font(.headline)
+                        .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                         .background(
                             selected.id == option.id
-                            ? Color.white.opacity(0.15)
-                            : Color.white.opacity(0.06)
+                            ? Color.blue.opacity(0.15)
+                            : Color.secondary.opacity(0.08)
+                        )
+                        .foregroundStyle(
+                            selected.id == option.id
+                            ? Color.blue
+                            : Color.primary
                         )
                         .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
+                .buttonStyle(.plain)
             }
         }
     }

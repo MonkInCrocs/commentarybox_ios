@@ -31,5 +31,8 @@ struct LiveMatch {
     let stickerText: String
     let bowlerName: String
     let strikerName: String
+    let runsMade: String
+    let runsRequired: String
+    let winProbability: String
     let battingSide: BattingSide
 }

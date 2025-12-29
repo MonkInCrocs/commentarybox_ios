@@ -8,15 +8,15 @@
 import Foundation
 import SwiftUI
 
-struct Team: Identifiable {
+struct AvoidConflictTeam: Identifiable {
     let id = UUID()
     let name: String
     let color: Color
     let logo: String
-    let players: [Player]
+    let players: [AvoidConflictPlayer]
 }
 
-struct Player: Identifiable {
+struct AvoidConflictPlayer: Identifiable {
     let id = UUID()
     let name: String
     let role: String
@@ -55,23 +55,23 @@ enum RankingMatchFormat: String, CaseIterable, Identifiable {
 }
 
 enum DummyData {
-    static let teams: [Team] = [
-        Team(
+    static let teams: [AvoidConflictTeam] = [
+        AvoidConflictTeam(
             name: "India",
             color: .india,
             logo: "flag.fill",
             players: [
-                Player(name: "Virat Kohli", role: "Batsman"),
-                Player(name: "Rohit Sharma", role: "Batsman")
+                AvoidConflictPlayer(name: "Virat Kohli", role: "Batsman"),
+                AvoidConflictPlayer(name: "Rohit Sharma", role: "Batsman")
             ]
         ),
-        Team(
+        AvoidConflictTeam(
             name: "Australia",
             color: .australiaPrimary,
             logo: "flag.fill",
             players: [
-                Player(name: "Steve Smith", role: "Batsman"),
-                Player(name: "Mitchell Starc", role: "Bowler")
+                AvoidConflictPlayer(name: "Steve Smith", role: "Batsman"),
+                AvoidConflictPlayer(name: "Mitchell Starc", role: "Bowler")
             ]
         )
     ]

@@ -11,6 +11,8 @@ struct PlayerCardModalView: View {
 
     let player: Player
     @Environment(\.dismiss) private var dismiss
+    @State private var careerStats: PlayerCareer?
+    @State private var isLoading = false
 
     var body: some View {
         ScrollView {
@@ -30,17 +32,29 @@ struct PlayerCardModalView: View {
                 .padding(.top, 8)
 
                 // MARK: - Player Image
-                Circle()
-                    .fill(Color.white.opacity(0.15))
-                    .frame(width: 120, height: 120)
+                Group {
+                    if let imagePath = player.imagePath, let url = URL(string: imagePath) {
+                        AsyncImage(url: url) { image in
+                            image.resizable()
+                                .scaledToFill()
+                        } placeholder: {
+                            Circle().fill(Color.white.opacity(0.15))
+                        }
+                    } else {
+                        Circle()
+                            .fill(Color.white.opacity(0.15))
+                    }
+                }
+                .frame(width: 120, height: 120)
+                .clipShape(Circle())
 
                 // MARK: - Name & Role
                 VStack(spacing: 6) {
-                    Text(player.name)
+                    Text(player.fullname ?? player.firstname ?? "Unknown")
                         .font(.title)
                         .fontWeight(.bold)
 
-                    Text(player.role)
+                    Text(player.battingstyle ?? "Player")
                         .font(.headline)
                         .foregroundStyle(.secondary)
                 }
@@ -51,9 +65,10 @@ struct PlayerCardModalView: View {
                     Text("Player Information")
                         .font(.headline)
 
-                    infoRow(title: "Nationality", value: "India")
-                    infoRow(title: "Batting Style", value: "Right-handed")
-                    infoRow(title: "Bowling Style", value: "Right-arm medium")
+                    infoRow(title: "Date of Birth", value: player.dateofbirth ?? "N/A")
+                    infoRow(title: "Gender", value: player.gender?.capitalized ?? "N/A")
+                    infoRow(title: "Batting Style", value: player.battingstyle ?? "N/A")
+                    infoRow(title: "Bowling Style", value: player.bowlingstyle ?? "N/A")
 
                 }
                 .padding()
@@ -66,12 +81,27 @@ struct PlayerCardModalView: View {
                     Text("Career Stats")
                         .font(.headline)
 
-                    HStack {
-                        statItem(title: "Matches", value: "45")
-                        Spacer()
-                        statItem(title: "Runs", value: "1234")
-                        Spacer()
-                        statItem(title: "Wickets", value: "12")
+                    if isLoading {
+                        ProgressView()
+                    } else if let stats = careerStats {
+                        HStack {
+                            statItem(title: "Matches", value: "\(stats.matches)")
+                            Spacer()
+                            statItem(title: "Runs", value: "\(stats.runsScored)")
+                            Spacer()
+                            statItem(title: "Wickets", value: "\(stats.wickets)")
+                        }
+                        
+                        HStack {
+                            statItem(title: "Avg", value: String(format: "%.2f", stats.average))
+                            Spacer()
+                            statItem(title: "S/R", value: String(format: "%.2f", stats.strikeRate))
+                            Spacer()
+                            statItem(title: "100s", value: "\(stats.hundreds)")
+                        }
+                    } else {
+                        Text("No career stats available")
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .padding()
@@ -84,6 +114,20 @@ struct PlayerCardModalView: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+        .task {
+            await fetchCareerStats()
+        }
+    }
+
+    private func fetchCareerStats() async {
+        isLoading = true
+        do {
+            let stats = try await SupabaseManager.shared.fetchPlayerCareer(for: player.id)
+            careerStats = stats.first // Taking the first one for now
+        } catch {
+            print("Error fetching career stats: \(error)")
+        }
+        isLoading = false
     }
 
     // MARK: - Info Row
@@ -114,7 +158,19 @@ struct PlayerCardModalView: View {
 
 // MARK: - Preview
 #Preview {
-    PlayerCardModalView(
-        player: Player(name: "Ramandeep Singh", role: "Batter")
+    let previewPlayer = Player(
+        id: 1,
+        countryId: 99,
+        firstname: "Ramandeep",
+        lastname: "Singh",
+        fullname: "Ramandeep Singh",
+        imagePath: nil,
+        dateofbirth: "1995-01-01",
+        gender: "male",
+        battingstyle: "Right-hand bat",
+        bowlingstyle: "Right-arm medium",
+        positionId: nil,
+        updatedAt: nil
     )
+    return PlayerCardModalView(player: previewPlayer)
 }

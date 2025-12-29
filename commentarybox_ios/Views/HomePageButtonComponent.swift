@@ -21,9 +21,8 @@ struct HomePageButtonComponent<Destination: View>: View {
                     .fill(.thickMaterial)
 
                 Text(title)
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.white)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 75)

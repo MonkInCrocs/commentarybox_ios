@@ -14,40 +14,80 @@ struct PositionView: View {
     @State private var playerType: PlayerRankingType = .batsman
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-
-                // Teams / Players
-                RankingTypeSelectorView(
-                    options: RankingEntityType.allCases,
-                    selected: $entityType
-                )
-
-                // ICC Formats (NO IPL)
-                RankingFormatSelectorView(selectedFormat: $rankingFormat)
-
-                // Player Type (only for players)
-                if entityType == .players {
-                    RankingTypeSelectorView(
-                        options: PlayerRankingType.allCases,
-                        selected: $playerType
-                    )
-                }
-
-                if entityType == .teams {
-                    TeamRankingListView(
-                        teams: DummyData.teams,
-                        format: rankingFormat
-                    )
-                } else {
-                    PlayerRankingListView(
-                        teams: DummyData.teams,
-                        format: rankingFormat,
-                        type: playerType
-                    )
+        VStack(spacing: 0) {
+            // Main Entity Tabs (Teams/Players)
+            HStack(spacing: 0) {
+                ForEach(RankingEntityType.allCases) { type in
+                    Button {
+                        entityType = type
+                    } label: {
+                        VStack(spacing: 8) {
+                            Text(type.rawValue)
+                                .font(.subheadline)
+                                .fontWeight(entityType == type ? .bold : .medium)
+                                .foregroundStyle(entityType == type ? .primary : .secondary)
+                            
+                            Rectangle()
+                                .fill(entityType == type ? Color.blue : Color.clear)
+                                .frame(height: 3)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
                 }
             }
-            .padding()
+            .padding(.top, 8)
+            .background(.background)
+            .sensoryFeedback(.impact, trigger: entityType)
+
+            ScrollView {
+                VStack(spacing: 24) {
+                    // Match Formats (Test, ODI, T20I)
+                    HStack(spacing: 12) {
+                        ForEach(RankingMatchFormat.allCases) { format in
+                            Button {
+                                rankingFormat = format
+                            } label: {
+                                Text(format.rawValue)
+                                    .font(.subheadline.weight(.medium))
+                                    .padding(.horizontal, 20)
+                                    .padding(.vertical, 10)
+                                    .background(rankingFormat == format ? Color.blue : Color.secondary.opacity(0.12))
+                                    .foregroundStyle(rankingFormat == format ? .white : .primary)
+                                    .clipShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.top, 16)
+                    .sensoryFeedback(.selection, trigger: rankingFormat)
+
+                    // Player Categories (only for players)
+                    if entityType == .players {
+                        RankingTypeSelectorView(
+                            options: PlayerRankingType.allCases,
+                            selected: $playerType
+                        )
+                        .sensoryFeedback(.selection, trigger: playerType)
+                    }
+
+                    if entityType == .teams {
+                        TeamRankingListView(
+                            teams: DummyData.teams,
+                            format: rankingFormat
+                        )
+                    } else {
+                        PlayerRankingListView(
+                            teams: DummyData.teams,
+                            format: rankingFormat,
+                            type: playerType
+                        )
+                    }
+                }
+                .padding()
+            }
         }
         .navigationTitle("Rankings")
     }

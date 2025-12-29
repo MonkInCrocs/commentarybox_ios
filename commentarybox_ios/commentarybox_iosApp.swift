@@ -9,9 +9,17 @@ import SwiftUI
 
 @main
 struct commentarybox_iosApp: App {
+    @StateObject private var supabase = SupabaseManager.shared
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            Group {
+                if supabase.isAuthenticated {
+                    ContentView()
+                } else {
+                    LoginView()
+                }
+            }
         }
     }
 }

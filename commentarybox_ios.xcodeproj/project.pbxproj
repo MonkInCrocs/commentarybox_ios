@@ -6,6 +6,13 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		45A4F4202F1A0A0300799B4B /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 45A4F41F2F1A0A0300799B4B /* Supabase */; };
+		45A4F4292F1A0CE300799B4B /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = 45A4F4282F1A0CE300799B4B /* Auth */; };
+		45B42FBF2F1A52F800538CBB /* PostgREST in Frameworks */ = {isa = PBXBuildFile; productRef = 45B42FBE2F1A52F800538CBB /* PostgREST */; };
+		45B42FC12F1A52FE00538CBB /* Storage in Frameworks */ = {isa = PBXBuildFile; productRef = 45B42FC02F1A52FE00538CBB /* Storage */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		45C01B1C2EF2939E000F7DA9 /* commentarybox_ios.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = commentarybox_ios.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -23,16 +30,28 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				45B42FC12F1A52FE00538CBB /* Storage in Frameworks */,
+				45B42FBF2F1A52F800538CBB /* PostgREST in Frameworks */,
+				45A4F4292F1A0CE300799B4B /* Auth in Frameworks */,
+				45A4F4202F1A0A0300799B4B /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		45A4F4272F1A0CE300799B4B /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		45C01B132EF2939E000F7DA9 = {
 			isa = PBXGroup;
 			children = (
 				45C01B1E2EF2939E000F7DA9 /* commentarybox_ios */,
+				45A4F4272F1A0CE300799B4B /* Frameworks */,
 				45C01B1D2EF2939E000F7DA9 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -65,6 +84,10 @@
 			);
 			name = commentarybox_ios;
 			packageProductDependencies = (
+				45A4F41F2F1A0A0300799B4B /* Supabase */,
+				45A4F4282F1A0CE300799B4B /* Auth */,
+				45B42FBE2F1A52F800538CBB /* PostgREST */,
+				45B42FC02F1A52FE00538CBB /* Storage */,
 			);
 			productName = commentarybox_ios;
 			productReference = 45C01B1C2EF2939E000F7DA9 /* commentarybox_ios.app */;
@@ -94,6 +117,9 @@
 			);
 			mainGroup = 45C01B132EF2939E000F7DA9;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				45A4F41E2F1A0A0300799B4B /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 45C01B1D2EF2939E000F7DA9 /* Products */;
 			projectDirPath = "";
@@ -249,13 +275,15 @@
 		45C01B282EF293A0000F7DA9 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Commentary_Box_logo;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = commentarybox_ios/commentarybox_ios.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = U8GLBG67D2;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Commentary Box";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -281,13 +309,15 @@
 		45C01B292EF293A0000F7DA9 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Commentary_Box_logo;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = commentarybox_ios/commentarybox_ios.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = U8GLBG67D2;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Commentary Box";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -332,6 +362,40 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		45A4F41E2F1A0A0300799B4B /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.5.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		45A4F41F2F1A0A0300799B4B /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 45A4F41E2F1A0A0300799B4B /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+		45A4F4282F1A0CE300799B4B /* Auth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 45A4F41E2F1A0A0300799B4B /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Auth;
+		};
+		45B42FBE2F1A52F800538CBB /* PostgREST */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 45A4F41E2F1A0A0300799B4B /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = PostgREST;
+		};
+		45B42FC02F1A52FE00538CBB /* Storage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 45A4F41E2F1A0A0300799B4B /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Storage;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 45C01B142EF2939E000F7DA9 /* Project object */;
 }
