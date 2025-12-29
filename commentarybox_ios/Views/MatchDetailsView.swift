@@ -8,11 +8,28 @@
 import SwiftUI
 
 struct MatchDetailsView: View {
+
+    let match = MatchDummyData.match
+
     var body: some View {
-        Text(/*@START_MENU_TOKEN@*/"Hello, World!"/*@END_MENU_TOKEN@*/)
+        ScrollView {
+            VStack(spacing: 20) {
+
+                MatchHeaderCard(match: match)
+
+                BatsmanTableView(batsmen: match.batsmen)
+
+                BowlerTableView(bowlers: match.bowlers)
+            }
+            .padding(.bottom, 30)
+        }
+        .navigationTitle("IND vs AUS")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
 #Preview {
-    MatchDetailsView()
+    NavigationStack {
+        MatchDetailsView()
+    }
 }

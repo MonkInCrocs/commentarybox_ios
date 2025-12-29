@@ -115,25 +115,15 @@ struct HomeView: View {
                     
                     HStack{
                         HomePageButtonComponent(
-                            title: "Archives",
-                            destination: ArchivesView()
-                        )
-                        
-                        HomePageButtonComponent(
                             title: "Compare",
                             destination: ComparisonView()
                         )
+                        
+                        HomePageButtonComponent(
+                            title: "Player Details",
+                            destination: PlayerDetailsView()
+                        )
                     }.padding(.horizontal)
-                    
-                    HomePageButtonComponent(
-                        title: "Player Details",
-                        destination: PlayerDetailsView()
-                    ).padding(.horizontal)
-                    
-                    HomePageButtonComponent(
-                        title: "Match Details",
-                        destination: MatchDetailsView()
-                    ).padding(.horizontal)
                     
                     HStack{
                         HomePageButtonComponent(
@@ -142,7 +132,7 @@ struct HomeView: View {
                         )
                         
                         HomePageButtonComponent(
-                            title: "Intresting Facts",
+                            title: "Insight",
     
                             destination: IntrestingFactsView()
                         )
