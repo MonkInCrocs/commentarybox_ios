@@ -1,11 +1,11 @@
-enum MatchFormat: String, CaseIterable, Identifiable {
-    case t20 = "T20"
-    case odi = "ODI"
-    case test = "Test"
-    case ipl = "IPL"
+//
+//  MatchFormat.swift
+//  commentarybox_ios
+//
+//  Created by Atharv  on 28/12/25.
+//
 
-    var id: String { rawValue }
-}
+import SwiftUI
 
 struct MatchFormatSelectorView: View {
 

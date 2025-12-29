@@ -1,3 +1,12 @@
+//
+//  TeamListView.swift
+//  commentarybox_ios
+//
+//  Created by Atharv  on 28/12/25.
+//
+
+import SwiftUI
+
 struct TeamListView: View {
 
     let teams: [Team]

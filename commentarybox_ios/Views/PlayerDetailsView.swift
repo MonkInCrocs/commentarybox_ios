@@ -8,11 +8,37 @@
 import SwiftUI
 
 struct PlayerDetailsView: View {
+
+    @State private var selectedFormat: MatchFormat = .t20
+
     var body: some View {
-        Text(/*@START_MENU_TOKEN@*/"Hello, World!"/*@END_MENU_TOKEN@*/)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+
+                Text("Select Format")
+                    .font(.title)
+                    .fontWeight(.semibold)
+                    .padding(.horizontal)
+
+                MatchFormatSelectorView(
+                    selectedFormat: $selectedFormat
+                )
+                .padding(.horizontal)
+
+                TeamListView(
+                    teams: DummyData.teams,
+                    format: selectedFormat
+                )
+            }
+            .padding(.vertical)
+        }
+        .navigationTitle("Player Details")
     }
 }
 
 #Preview {
-    PlayerDetailsView()
+    NavigationStack {
+        PlayerDetailsView()
+    }
 }
+
