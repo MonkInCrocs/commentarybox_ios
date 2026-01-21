@@ -20,7 +20,34 @@ struct TournamentView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            // Main Format Tabs
+            HStack(spacing: 0) {
+                ForEach(MatchFormat.allCases) { format in
+                    Button {
+                        selectedFormat = format
+                    } label: {
+                        VStack(spacing: 8) {
+                            Text(format.rawValue)
+                                .font(.subheadline)
+                                .fontWeight(selectedFormat == format ? .bold : .medium)
+                                .foregroundStyle(selectedFormat == format ? .primary : .secondary)
+                            
+                            Rectangle()
+                                .fill(selectedFormat == format ? Color.blue : Color.clear)
+                                .frame(height: 3)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                }
+            }
+            .padding(.top, 8)
+            .background(.background)
+            .sensoryFeedback(.impact, trigger: selectedFormat)
+
             ScrollView {
                 VStack(spacing: 24) {
                     
@@ -44,9 +71,6 @@ struct TournamentView: View {
                     .padding(.top, 16)
                     .sensoryFeedback(.selection, trigger: selectedStatus)
 
-                    // Match Components
-                    let filteredMatches = TournamentDummyData.matches.filter { $0.format == selectedFormat && $0.status == selectedStatus }
-
                     if filteredMatches.isEmpty {
                         VStack(spacing: 12) {
                             Image(systemName: "sportscourt")
@@ -60,11 +84,11 @@ struct TournamentView: View {
                     } else {
                         VStack(spacing: 16) {
                             ForEach(filteredMatches) { match in
-                                NavigationLink(destination: MatchDetailsView()) {
+                                NavigationLink(destination: destinationView(for: match)) {
                                     if selectedStatus == .live {
                                         LiveMatchCard(match: dummyLiveMatch)
                                     } else if selectedStatus == .upcoming {
-                                        LiveMatchCard(match: dummyLiveMatch) // Should probably be UpcomingMatchCard but using what's available
+                                        LiveMatchCard(match: dummyLiveMatch) // Should probably be UpcomingMatchCard
                                     } else {
                                         PreviousMatchCard(
                                             match: match,
@@ -82,8 +106,8 @@ struct TournamentView: View {
                 }
                 .padding()
             }
-            .navigationTitle("Tournaments")
         }
+        .navigationTitle("Tournaments")
     }
 
     @ViewBuilder
@@ -95,7 +119,6 @@ struct TournamentView: View {
         } else {
             MatchDetailsView()
         }
-        .navigationTitle("Tournaments")
     }
 }
     // Helper dummy data for preview/demonstration
