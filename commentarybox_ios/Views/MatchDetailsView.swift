@@ -17,35 +17,9 @@ struct MatchDetailsView: View {
 
                 MatchHeaderCard(match: match)
 
-                VStack(alignment: .leading, spacing: 16) {
-                    BatsmanTableView(batsmen: match.batsmen)
-                    
-                    VStack(spacing: 8) {
-                        HStack {
-                            Text("Extras")
-                            Spacer()
-                            Text("12 (b 4, lb 2, w 5, nb 1)")
-                        }
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        
-                        Divider()
-                        
-                        HStack {
-                            Text("Total")
-                                .fontWeight(.bold)
-                            Spacer()
-                            Text("266/4 (45 Overs)")
-                                .fontWeight(.bold)
-                        }
-                    }
-                    .padding()
-                    .background(.ultraThinMaterial)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                    .padding(.horizontal)
+                BatsmanTableView(batsmen: match.batsmen)
 
-                    BowlerTableView(bowlers: match.bowlers)
-                }
+                BowlerTableView(bowlers: match.bowlers)
             }
             .padding(.bottom, 30)
         }

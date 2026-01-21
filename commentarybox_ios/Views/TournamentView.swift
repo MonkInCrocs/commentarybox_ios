@@ -12,34 +12,15 @@ struct TournamentView: View {
     @State private var selectedFormat: MatchFormat = .t20
     @State private var selectedStatus: MatchStatus = .live
 
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                ForEach(MatchFormat.allCases) { format in
-                    Button {
-                        selectedFormat = format
-                    } label: {
-                        VStack(spacing: 8) {
-                            Text(format.rawValue)
-                                .font(.subheadline)
-                                .fontWeight(selectedFormat == format ? .bold : .medium)
-                                .foregroundStyle(selectedFormat == format ? .primary : .secondary)
-                            
-                            Rectangle()
-                                .fill(selectedFormat == format ? Color.blue : Color.clear)
-                                .frame(height: 3)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 44)
-                }
-            }
-            .padding(.top, 8)
-            .background(.background)
-            .sensoryFeedback(.impact, trigger: selectedFormat)
+    private var filteredMatches: [TournamentMatch] {
+        TournamentDummyData.matches.filter {
+            $0.format == selectedFormat &&
+            $0.status == selectedStatus
+        }
+    }
 
+    var body: some View {
+        NavigationStack {
             ScrollView {
                 VStack(spacing: 24) {
                     
@@ -101,6 +82,18 @@ struct TournamentView: View {
                 }
                 .padding()
             }
+            .navigationTitle("Tournaments")
+        }
+    }
+
+    @ViewBuilder
+    private func destinationView(for match: TournamentMatch) -> some View {
+        if match.status == .upcoming {
+            Text("Match not started yet")
+                .font(.title3)
+                .padding()
+        } else {
+            MatchDetailsView()
         }
         .navigationTitle("Tournaments")
     }
@@ -132,6 +125,7 @@ struct TournamentView: View {
     private var dummyUpcomingMatch: UpcomingMatch {
         UpcomingMatch(team1: dummyTeam1, team2: dummyTeam2, matchType: "T20 Match", venue: "Wankhede Stadium", dateTime: "22 Jan • 7:30 PM")
     }
+
 
 
 
