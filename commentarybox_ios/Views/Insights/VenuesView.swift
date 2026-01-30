@@ -1,0 +1,187 @@
+import SwiftUI
+
+struct VenuesView: View {
+
+    @StateObject private var viewModel = InsightsViewModel()
+    @State private var currentIndex = 0
+    
+    // Animation states
+    @State private var degree: Double = 0
+    @State private var isFlipping = false
+    @State private var targetIndex = 0
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            
+            if viewModel.isLoading {
+                LoadingView(message: "Loading Venues...")
+                    .tint(.white)
+            } else if let error = viewModel.errorMessage {
+                ErrorView(message: error) {
+                    Task { await viewModel.fetchVenues() }
+                }
+            } else if viewModel.venues.isEmpty {
+                EmptyStateView(title: "No venues available", systemImage: "mappin.slash")
+            } else {
+                VStack(spacing: 0) {
+                    Spacer()
+                    
+                    // MARK: - Venue Card
+                    VenueCard(venue: viewModel.venues[currentIndex])
+                        .rotation3DEffect(
+                            .degrees(degree),
+                            axis: (x: 0, y: 1, z: 0)
+                        )
+                        .gesture(
+                            DragGesture()
+                                .onEnded { value in
+                                    let horizontalSwipe = value.translation.width
+                                    if horizontalSwipe > 50 {
+                                        navigate(direction: -1) // Swipe Right -> Prev
+                                    } else if horizontalSwipe < -50 {
+                                        navigate(direction: 1) // Swipe Left -> Next
+                                    }
+                                }
+                        )
+                    
+                    // MARK: - Navigation
+                    HStack(spacing: 80) {
+                        Button {
+                            navigate(direction: -1)
+                        } label: {
+                            Image(systemName: "arrow.left")
+                                .font(.title.bold())
+                                .foregroundColor(.white)
+                        }
+                        .disabled(currentIndex == 0 || isFlipping)
+                        .opacity(currentIndex == 0 ? 0.3 : 1)
+                        
+                        Button {
+                            navigate(direction: 1)
+                        } label: {
+                            Image(systemName: "arrow.right")
+                                .font(.title.bold())
+                                .foregroundColor(.white)
+                        }
+                        .disabled(currentIndex == viewModel.venues.count - 1 || isFlipping)
+                        .opacity(currentIndex == viewModel.venues.count - 1 ? 0.3 : 1)
+                    }
+                    .padding(.top, 60)
+                    .padding(.bottom, 40)
+                    
+                    Spacer(minLength: 20)
+                }
+            }
+        }
+        .navigationTitle("Venues")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .task {
+            await viewModel.fetchVenues()
+        }
+    }
+    
+    private func navigate(direction: Int) {
+        guard !isFlipping else { return }
+        let nextIndex = currentIndex + direction
+        guard nextIndex >= 0 && nextIndex < viewModel.venues.count else { return }
+        
+        isFlipping = true
+        
+        // Smother flip: Rotate to 90, swap content, rotate back from -90
+        withAnimation(.easeIn(duration: 0.25)) {
+            degree = 90 * Double(direction)
+        }
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            currentIndex = nextIndex
+            degree = -90 * Double(direction)
+            
+            withAnimation(.easeOut(duration: 0.25)) {
+                degree = 0
+            }
+            
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                isFlipping = false
+            }
+        }
+    }
+    
+
+    
+
+}
+
+struct VenueCard: View {
+    let venue: Venue
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // Image Section
+            ZStack {
+                if let urlString = venue.imageUrl, let url = URL(string: urlString) {
+                    AsyncImage(url: url) { image in
+                        image.resizable()
+                            .aspectRatio(contentMode: .fill)
+                    } placeholder: {
+                        ProgressView()
+                    }
+                } else {
+                    Color.randomSVGGradient()
+                        .mask(
+                            Image("Stadium")
+                                .resizable()
+                                .scaledToFit()
+                                .padding(55)
+                        )
+                }
+            }
+            .frame(height: 250)
+            .frame(maxWidth: .infinity)
+            .clipped()
+            
+            // Content Section
+            VStack(alignment: .leading, spacing: 12) {
+                Text(venue.name ?? "Unknown Venue")
+                    .font(.appTitle(size: 22))
+                    .foregroundColor(.white)
+                
+                HStack {
+                    Text("\(venue.city ?? "N/A") • \(venue.country ?? "N/A")")
+                        .font(.appBody(size: 15))
+                        .foregroundColor(.secondary)
+                }
+                
+                if let capacity = venue.capacity {
+                    Text("Capacity: \(capacity.formatted())")
+                        .font(.appNumber(size: 13))
+                        .foregroundColor(.secondary)
+                }
+                
+                if let description = venue.description {
+                    Text(description)
+                        .font(.appBody(size: 15))
+                        .foregroundColor(.appAccent)
+                        .lineLimit(4)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(24)
+        }
+        .background(Color(white: 0.15))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.cardStroke, lineWidth: 1)
+        )
+        .frame(width: 350)
+    }
+}
+
+
+#Preview {
+    NavigationView {
+        VenuesView()
+    }
+}

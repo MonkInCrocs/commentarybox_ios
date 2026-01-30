@@ -1,29 +1,29 @@
-//
-//  FavouriteView.swift
-//  commentarybox_ios
-//
-//  Created by Atharv  on 17/12/25.
-//
-
-//
-//  FavouriteView.swift
-//  commentarybox_ios
-//
-//  Created by Atharv  on 17/12/25.
-//
-
 import SwiftUI
-import Auth
-import PostgREST
 import Supabase
 
 struct FavouriteView: View {
+    @State private var selectedTab = "Player"
+    let tabs = ["Player", "Team", "IPL"]
+
     var body: some View {
-        Text("Hello World")
-            .font(.largeTitle)
+        VStack(spacing: 0) {
+            Picker("Favorites", selection: $selectedTab) {
+                ForEach(tabs, id: \.self) { tab in
+                    Text(tab).tag(tab)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding()
+
+            FavoriteDetailView(type: selectedTab)
+        }
+        .navigationTitle("Favorites")
     }
 }
 
+
 #Preview {
-    FavouriteView()
+    NavigationStack {
+        FavouriteView()
+    }
 }

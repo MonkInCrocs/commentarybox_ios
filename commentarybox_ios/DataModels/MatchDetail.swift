@@ -44,36 +44,15 @@ struct BowlerStat: Identifiable {
     let economy: String
 }
 
-enum MatchStatus: String, CaseIterable, Identifiable {
-    case previous = "Previous"
-    case live = "Live"
-    case upcoming = "Upcoming"
+enum MatchStatus: String, CaseIterable, Identifiable, Codable {
+    case previous = "PREVIOUS"
+    case live = "LIVE"
+    case upcoming = "UPCOMING"
 
     var id: String { rawValue }
 }
 
-struct TournamentMatch: Identifiable {
-    let id = UUID()
-    let title: String          // "IND vs AUS"
-    let format: MatchFormat
-    let status: MatchStatus
-}
 
-enum TournamentDummyData {
-    static let matches: [TournamentMatch] = [
-        // Live
-        TournamentMatch(title: "IND vs AUS", format: .odi, status: .live),
-        TournamentMatch(title: "ENG vs SA", format: .t20, status: .live),
-
-        // Previous
-        TournamentMatch(title: "IND vs PAK", format: .t20, status: .previous),
-        TournamentMatch(title: "AUS vs NZ", format: .test, status: .previous),
-
-        // Upcoming
-        TournamentMatch(title: "CSK vs MI", format: .ipl, status: .upcoming),
-        TournamentMatch(title: "RCB vs KKR", format: .ipl, status: .upcoming)
-    ]
-}
 
 
 enum MatchDummyData {
@@ -86,7 +65,7 @@ enum MatchDummyData {
         crr: "5.91",
         req: "9.00",
         isLive: true,
-        teamPrimaryColor: .india,
+        teamPrimaryColor: .appAccent,
         teamSecondaryColor: nil,
         batsmen: [
             BatsmanStat(name: "Rohit SHARMA", dismissal: "c Smith b Hazlewood", runs: 49, balls: 40, fours: 3, sixes: 3, strikeRate: "122.5"),
@@ -102,4 +81,3 @@ enum MatchDummyData {
         ]
     )
 }
-

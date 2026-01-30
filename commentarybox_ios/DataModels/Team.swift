@@ -22,14 +22,6 @@ struct AvoidConflictPlayer: Identifiable {
     let role: String
 }
 
-enum MatchFormat: String, CaseIterable, Identifiable {
-    case t20 = "T20"
-    case odi = "ODI"
-    case test = "Test"
-    case ipl = "IPL"
-
-    var id: String { rawValue }
-}
 
 enum RankingEntityType: String, CaseIterable, Identifiable {
     case teams = "Teams"
@@ -38,15 +30,15 @@ enum RankingEntityType: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-enum PlayerRankingType: String, CaseIterable, Identifiable {
-    case batsman = "Batsman"
-    case bowler = "Bowler"
-    case allRounder = "All-rounder"
+enum PlayerRankingType: String, CaseIterable, Identifiable, Codable {
+    case batting = "Batting"
+    case bowling = "Bowling"
+    case allRounder = "AllRounder"
 
     var id: String { rawValue }
 }
 
-enum RankingMatchFormat: String, CaseIterable, Identifiable {
+enum RankingMatchFormat: String, CaseIterable, Identifiable, Codable {
     case test = "Test"
     case odi = "ODI"
     case t20i = "T20I"
@@ -58,7 +50,7 @@ enum DummyData {
     static let teams: [AvoidConflictTeam] = [
         AvoidConflictTeam(
             name: "India",
-            color: .india,
+            color: .appAccent,
             logo: "flag.fill",
             players: [
                 AvoidConflictPlayer(name: "Virat Kohli", role: "Batsman"),
@@ -67,7 +59,7 @@ enum DummyData {
         ),
         AvoidConflictTeam(
             name: "Australia",
-            color: .australiaPrimary,
+            color: .yellow,
             logo: "flag.fill",
             players: [
                 AvoidConflictPlayer(name: "Steve Smith", role: "Batsman"),

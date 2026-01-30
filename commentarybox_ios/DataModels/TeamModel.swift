@@ -1,21 +1,33 @@
 import Foundation
 
 struct Team: Codable, Identifiable {
-    let id: Int
+    let id: UUID
     let name: String
-    let code: String?
-    let imagePath: String?
-    let countryId: Int?
-    let nationalTeam: Bool?
-    let updatedAt: Date?
+    let teamType: String
+    let logo: String?
+    let country: String?
+    let homeCity: String?
+    let createdAt: Date?
 
     enum CodingKeys: String, CodingKey {
         case id
         case name
-        case code
-        case imagePath = "image_path"
-        case countryId = "country_id"
-        case nationalTeam = "national_team"
-        case updatedAt = "updated_at"
+        case teamType = "team_type"
+        case logo
+        case country
+        case homeCity = "home_city"
+        case createdAt = "created_at"
     }
+}
+
+extension Team {
+    static let dummy = Team(
+        id: UUID(),
+        name: "India",
+        teamType: "national",
+        logo: nil,
+        country: "India",
+        homeCity: nil,
+        createdAt: Date()
+    )
 }

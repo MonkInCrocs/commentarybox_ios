@@ -1,112 +1,96 @@
-//
-//  HomeView.swift
-//  commentarybox_ios
-//
-//  Created by Atharv  on 17/12/25.
-//
-
 import SwiftUI
 
 struct HomeView: View {
     
     @State private var isEnabled = false
+    @StateObject private var viewModel = HomeViewModel()
     
     var body: some View {
         ScrollView {
             LazyVStack {
-                Rectangle()
-                    .fill(.thickMaterial)
-                    .aspectRatio(16/9, contentMode: .fit)
-                    .frame(maxWidth: .infinity)
-
-                
-                VStack(alignment: .leading) {
-                    Text("Live Match")
-                        .font(.title)
-                        .fontWeight(.semibold)
-                    
-                    LiveMatchCard(
-                        match: LiveMatch(
-                            status: "LIVE",
-                            matchType: "IND vs AUS • T20",
-                            team1: TeamMatchInfo(
-                                name: "India",
-                                shortName: "IND",
-                                color: .india,
-                                score: "145/3",
-                                overs: "16.2",
-                                runRate: "8.89",
-                                logoSystemImage: "flag.fill"
-                            ),
-                            team2: TeamMatchInfo(
-                                name: "Australia",
-                                shortName: "AUS",
-                                color: .australiaPrimary,
-                                score: "—",
-                                overs: "—",
-                                runRate: "—",
-                                logoSystemImage: "flag.fill"
-                            ),
-                            stickerText: "Need 38 from 22 balls",
-                            bowlerName: "Mitchell Starc",
-                            strikerName: "Virat Kohli",
-                            runsMade: "145",
-                            runsRequired: "38",
-                            winProbability: "65%",
-                            battingSide: .team1
+                ZStack {
+                    Color.randomSVGGradient()
+                        .mask(
+                            Image("Asset 17")
+                                .resizable()
+                                .scaledToFit()
+                                .padding(40)
+                                .scaleEffect(1.25)
                         )
-                    ).padding(.top, 20)
-                }.padding()
-                
-                
-                
-                VStack(alignment: .leading) {
-                    Text("Upcoming Match")
-                        .font(.title)
-                        .fontWeight(.semibold)
+                }
+                .aspectRatio(16/9, contentMode: .fit)
+                .frame(maxWidth: .infinity)
+                .background(Color.gray.opacity(0.1))
+
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Live Match")
+                        .font(.appTitle(size: 28))
                     
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack {
-                            ForEach(0..<3) { index in
-                                UpcomingMatchCard(
-                                    match: UpcomingMatch(
-                                        team1: TeamMatchInfo(
-                                            name: index % 2 == 0 ? "India" : "England",
-                                            shortName: index % 2 == 0 ? "IND" : "ENG",
-                                            color: index % 2 == 0 ? .india : .england,
-                                            score: "",
-                                            overs: "",
-                                            runRate: "",
-                                            logoSystemImage: "flag.fill"
-                                        ),
-                                        team2: TeamMatchInfo(
-                                            name: index % 2 == 0 ? "Australia" : "Pakistan",
-                                            shortName: index % 2 == 0 ? "AUS" : "PAK",
-                                            color: index % 2 == 0 ? .australiaPrimary : .pakistan,
-                                            score: "",
-                                            overs: "",
-                                            runRate: "",
-                                            logoSystemImage: "flag.fill"
-                                        ),
-                                        matchType: index % 2 == 0 ? "IND vs AUS • T20" : "ENG vs PAK • ODI",
-                                        venue: index % 2 == 0 ? "Wankhede Stadium, Mumbai" : "Lords, London",
-                                        dateTime: index % 2 == 0 ? "28 Dec 2025 • 7:30 PM IST" : "30 Dec 2025 • 3:30 PM GMT"
-                                    )
-                                )
+                    if viewModel.liveMatches.isEmpty {
+                        Text("No live matches at the moment")
+                            .font(.appBody(size: 16))
+                            .padding()
+                            .foregroundStyle(.secondary)
+                    } else {
+                        VStack(spacing: 16) {
+                            ForEach(viewModel.liveMatches, id: \.0.id) { info, live in
+                                NavigationLink {
+                                    MatchDetailsView(matchId: info.id, isLive: true)
+                                } label: {
+                                    HomeLiveMatchCardWrapper(matchInfo: info, liveMatch: live)
+                                }
+                                .buttonStyle(.plain)
                             }
                         }
                     }
+                }
+                .padding()
+                
+                VStack(alignment: .leading, spacing: 20) {
+                    HStack {
+                        Text("Upcoming Match")
+                            .font(.appTitle(size: 24))
+                        
+                        Spacer()
+                        
+                        NavigationLink(destination: TournamentView()) {
+                            Text("See All")
+                                .font(.appBodyBold(size: 15))
+                                .foregroundStyle(.appAccent)
+                        }
+                    }
+                    .padding(.horizontal)
                     
-                }.padding()
+                    if viewModel.upcomingMatches.isEmpty {
+                        Text("No upcoming matches scheduled")
+                            .font(.appBody(size: 16))
+                            .padding()
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 16) {
+                                ForEach(viewModel.upcomingMatches.prefix(3), id: \.0.id) { info, upcoming in
+                                    HomeUpcomingMatchCardWrapper(matchInfo: info, upcomingMatch: upcoming)
+                                        .frame(width: 320)
+                                }
+                            }
+                            .padding(.horizontal)
+                        }
+                    }
+                }
+                .padding(.vertical, 8)
                 
                 RoundedRectangle(cornerRadius: 16)
                             .fill(.thickMaterial)
                             .frame(height: 75)
                             .overlay(
+                                RoundedRectangle(cornerRadius: 16)
+                                    .stroke(Color.cardStroke, lineWidth: 1)
+                            )
+                            .overlay(
                                 HStack {
                                     Text("Enable Live Activity")
-                                        .font(.title2)
-                                        .fontWeight(.medium)
+                                        .font(.appHeadline(size: 20))
 
                                     Toggle("", isOn: $isEnabled)
 
@@ -115,31 +99,33 @@ struct HomeView: View {
                             )
                             .padding(.horizontal)
                 
-                HStack{
+                HStack(spacing: 16){
                     HomePageButtonComponent(
                         title: "Compare",
+                        assetName: "Compare",
                         destination: ComparisonView()
                     )
                     
                     HomePageButtonComponent(
-                        title: "Player Details",
-                        destination: PlayerDetailsView()
+                        title: "Insights",
+                        assetName: "unique",
+                        destination: InsightsView()
                     )
                 }.padding(.horizontal)
                 
-                HStack{
+                HStack(spacing: 16){
                     HomePageButtonComponent(
                         title: "Mini Challenges",
+                        assetName: "Rules",
                         destination: MiniChallengesView()
                     )
                     
                     HomePageButtonComponent(
-                        title: "Insight",
-
-                        destination: IntrestingFactsView()
+                        title: "Teams",
+                        assetName: "Team",
+                        destination: TeamsSelectionView()
                     )
                 }.padding(.horizontal)
-
                 
             }
         }
@@ -152,9 +138,15 @@ struct HomeView: View {
                 }
             }
         }
+        .task {
+            await viewModel.fetchHomeData()
+        }
     }
 }
 
+
 #Preview {
-    HomeView()
+    NavigationView {
+        HomeView()
+    }
 }

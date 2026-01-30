@@ -1,8 +1,8 @@
 import Foundation
 
-struct PlayerCareer: Codable, Identifiable {
-    let careerId: Int
-    let playerId: Int
+struct PlayerCareer: Codable, Identifiable, Hashable {
+    let id: UUID
+    let playerId: UUID
     let type: String
     let matches: Int
     let innings: Int
@@ -22,10 +22,8 @@ struct PlayerCareer: Codable, Identifiable {
     let overs: Double
     let updatedAt: Date?
 
-    var id: Int { careerId }
-
     enum CodingKeys: String, CodingKey {
-        case careerId = "career_id"
+        case id = "id"
         case playerId = "player_id"
         case type
         case matches
