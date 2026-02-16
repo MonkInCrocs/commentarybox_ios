@@ -2,15 +2,15 @@ import SwiftUI
 import Combine
 
 class HomeViewModel: ObservableObject {
-    @Published var liveMatches: [(MatchInfo, DBLiveMatch)] = []
-    @Published var upcomingMatches: [(MatchInfo, DBUpcomingMatch)] = []
+    @Published var liveMatches: [DBLiveMatch] = []
+    @Published var upcomingMatches: [DBUpcomingMatch] = []
     @Published var isLoading = false
-    @Published var errorMessage: String?
+    @Published var activeError: Error?
     
     @MainActor
     func fetchHomeData() async {
         isLoading = true
-        errorMessage = nil
+        activeError = nil
         do {
             // using async let to fetch in parallel
             async let live = SupabaseManager.shared.fetchLiveMatches()
@@ -21,7 +21,7 @@ class HomeViewModel: ObservableObject {
             self.liveMatches = fetchedLive
             self.upcomingMatches = fetchedUpcoming
         } catch {
-            self.errorMessage = "Error fetching home data: \(error.localizedDescription)"
+            self.activeError = AppError.from(error)
             print("Error fetching home data: \(error)")
         }
         isLoading = false

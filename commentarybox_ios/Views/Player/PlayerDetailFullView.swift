@@ -18,6 +18,7 @@ struct PlayerDetailFullView: View {
                                  .aspectRatio(contentMode: .fill)
                         } placeholder: {
                             Circle().fill(Color.gray.opacity(0.1))
+                                .overlay(ProgressView())
                         }
                     } else {
                         Circle()
@@ -99,7 +100,9 @@ struct PlayerDetailFullView: View {
                         .stroke(Color.cardStroke, lineWidth: 1)
                 )
 
-                Spacer(minLength: 20)
+                AdBannerView()
+                    .frame(height: 50)
+                    .padding(.vertical, 8)
             }
             .padding()
         }

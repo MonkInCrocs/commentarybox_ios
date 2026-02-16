@@ -6,6 +6,19 @@ extension Color {
     static let cardStroke = Color(hex: "f9ea32")
     static let appYellow = Color(hex: "f9ea32")
     static let appLightBlue = Color(hex: "00bfff")
+    
+    // MARK: - Adaptive Colors for Light/Dark Mode
+    /// Adaptive background color: black in dark mode, white in light mode
+    static let adaptiveBackground = Color(uiColor: .systemBackground)
+    
+    /// Adaptive card background: dark gray in dark mode, light gray in light mode
+    static let adaptiveCardBackground = Color(uiColor: .secondarySystemBackground)
+    
+    /// Adaptive text color: white in dark mode, black in light mode
+    static let adaptiveText = Color(uiColor: .label)
+    
+    /// Adaptive secondary text color
+    static let adaptiveSecondaryText = Color(uiColor: .secondaryLabel)
 
     static func randomSVGGradient() -> LinearGradient {
         let colors = [appYellow, appLightBlue].shuffled()

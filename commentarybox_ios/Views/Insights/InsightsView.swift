@@ -14,7 +14,6 @@ struct InsightsView: View {
             .padding()
         }
         .navigationTitle("Insights")
-        .background(Color.black.ignoresSafeArea())
     }
 }
 

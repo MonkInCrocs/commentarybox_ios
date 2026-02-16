@@ -1,11 +1,11 @@
 import SwiftUI
 
 struct MatchScoreHeaderView: View {
-    let info: MatchInfo
+    let data: DetailedMatchData
     
     var body: some View {
         VStack(spacing: 12) {
-            Text("India won by 48 runs") // Placeholder for result
+            Text(data.status ?? "Live Match") 
                 .font(.appBodyBold(size: 15))
                 .foregroundColor(.appAccent)
                 .padding(.vertical, 8)
@@ -13,10 +13,10 @@ struct MatchScoreHeaderView: View {
                 .background(Color.appAccent.opacity(0.1))
             
             HStack {
-                Text(info.matchName?.components(separatedBy: " vs ").first ?? "Team 1")
+                Text("Team 1") // Should ideally fetch name
                     .font(.appHeadline(size: 18))
                 Spacer()
-                Text("238-7 (20 Ov)") // Placeholder
+                Text("Score TBD") 
                     .font(.appNumber(size: 18))
             }
             .padding(.horizontal)
@@ -24,10 +24,10 @@ struct MatchScoreHeaderView: View {
             Divider()
             
             HStack {
-                Text(info.matchName?.components(separatedBy: " vs ").last ?? "Team 2")
+                Text("Team 2") // Should ideally fetch name
                     .font(.appHeadline(size: 18))
                 Spacer()
-                Text("190-7 (20 Ov)") // Placeholder
+                Text("Score TBD") 
                     .font(.appNumber(size: 18))
             }
             .padding(.horizontal)

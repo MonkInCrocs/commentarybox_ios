@@ -13,7 +13,7 @@ struct TeamsSelectionView: View {
             .padding()
         }
         .navigationTitle("Teams")
-        .background(Color.black.ignoresSafeArea())
+        .background(Color.adaptiveBackground.ignoresSafeArea())
     }
 }
 

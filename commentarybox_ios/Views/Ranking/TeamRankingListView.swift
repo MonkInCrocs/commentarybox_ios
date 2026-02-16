@@ -57,14 +57,18 @@ struct TeamRankingListView: View {
                         .stroke(Color.cardStroke, lineWidth: 1)
                 )
             }
+            
+            AdBannerView()
+                .frame(height: 50)
+                .padding(.vertical, 8)
         }
     }
 }
 
 #Preview {
     TeamRankingListView(rankings: [
-        TeamRanking(id: UUID(), teamId: UUID(), format: "Test", position: 1, matches: 30, points: 3000, rating: 125, updatedAt: Date(), team: .dummy),
-        TeamRanking(id: UUID(), teamId: UUID(), format: "Test", position: 2, matches: 28, points: 2800, rating: 115, updatedAt: Date(), team: .dummy)
+        TeamRanking(id: 1, teamId: 1, format: "Test", position: 1, matches: 30, points: 3000, rating: 125, updatedAt: Date(), team: .dummy),
+        TeamRanking(id: 2, teamId: 2, format: "Test", position: 2, matches: 28, points: 2800, rating: 115, updatedAt: Date(), team: .dummy)
     ])
     .padding()
 }

@@ -17,7 +17,7 @@ struct TeamListView: View {
 
     @State private var teams: [Team] = []
     @State private var isLoading = false
-    @State private var errorMessage: String?
+    @State private var activeError: Error?
 
     var body: some View {
         ScrollView {
@@ -25,11 +25,11 @@ struct TeamListView: View {
                 if isLoading {
                     ProgressView()
                         .padding()
-                } else if let errorMessage = errorMessage {
-                    Text(errorMessage)
-                        .font(.appBody(size: 15))
-                        .foregroundColor(.red)
-                        .padding()
+                } else if let error = activeError {
+                    ErrorView(error: error) {
+                        Task { await fetchTeams() }
+                    }
+                    .padding()
                 } else {
                     if teams.isEmpty {
                         VStack(spacing: 12) {
@@ -62,7 +62,7 @@ struct TeamListView: View {
             .padding(.top)
         }
         .navigationTitle(teamType.capitalized)
-        .background(Color.black.ignoresSafeArea())
+        .background(Color.adaptiveBackground.ignoresSafeArea())
         .task {
             await fetchTeams()
         }
@@ -72,7 +72,7 @@ struct TeamListView: View {
         do {
             teams = try await SupabaseManager.shared.fetchTeams(type: teamType)
         } catch {
-            errorMessage = error.localizedDescription
+            activeError = AppError.from(error)
         }
         isLoading = false
     }
@@ -85,13 +85,14 @@ struct TeamGridCard: View {
         VStack(spacing: 16) {
             TeamLogoView(
                 logoUrl: team.logo,
+                altLogoUrl: team.teamFlag,
                 systemImage: "flag.fill",
                 size: 90
             )
             
             Text(team.name)
                 .font(.headline)
-                .foregroundColor(.white)
+                .foregroundColor(.adaptiveText)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
         }

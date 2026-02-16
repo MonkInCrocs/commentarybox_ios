@@ -52,6 +52,7 @@ struct QuestionCardView: View {
                         .padding()
                         .frame(maxWidth: .infinity)
                         .background(backgroundColor(for: option))
+                        .background(.ultraThinMaterial)
                         .overlay(
                             RoundedRectangle(cornerRadius: 12)
                                 .stroke(strokeColor(for: option), lineWidth: 2)
@@ -72,7 +73,7 @@ struct QuestionCardView: View {
     
     private func backgroundColor(for option: String) -> Color {
         if !isAnswered {
-            return Color.gray.opacity(0.1)
+            return Color.clear
         }
         
         if option == challenge.correctAnswer {
@@ -83,7 +84,7 @@ struct QuestionCardView: View {
             return Color.red.opacity(0.1)
         }
         
-        return Color.gray.opacity(0.1)
+        return Color.clear
     }
     
     private func strokeColor(for option: String) -> Color {

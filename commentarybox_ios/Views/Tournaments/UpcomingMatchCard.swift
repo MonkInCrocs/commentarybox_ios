@@ -81,6 +81,7 @@ struct UpcomingMatchCard: View {
         VStack(alignment: alignment, spacing: 8) {
             TeamLogoView(
                 logoUrl: team.logoUrl,
+                altLogoUrl: team.altLogoUrl,
                 systemImage: team.logoSystemImage,
                 size: 100
             )

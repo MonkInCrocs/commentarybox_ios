@@ -10,13 +10,17 @@ struct FavoriteDetailView: View {
     @State private var iplTeamDetail: IPLTeamDetail?
     
     @State private var isLoading = false
-    @State private var errorMessage: String?
+    @State private var activeError: Error?
 
     var body: some View {
         Group {
             if isLoading {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let error = activeError {
+                ErrorView(error: error) {
+                    Task { await loadFavorite() }
+                }
             } else {
                 content
             }
@@ -60,9 +64,10 @@ struct FavoriteDetailView: View {
                     if let photo = player.photo, let url = URL(string: photo) {
                         AsyncImage(url: url) { image in
                             image.resizable()
-                                .scaledToFill()
+                                .aspectRatio(contentMode: .fill)
                         } placeholder: {
                             Circle().fill(Color.gray.opacity(0.1))
+                                .overlay(ProgressView())
                         }
                     } else {
                         Circle()
@@ -129,6 +134,10 @@ struct FavoriteDetailView: View {
                 )
             }
             .padding()
+            
+            AdBannerView()
+                .frame(height: 50)
+                .padding(.vertical, 8)
         }
     }
 
@@ -161,6 +170,7 @@ struct FavoriteDetailView: View {
                 VStack(spacing: 16) {
                     TeamLogoView(
                         logoUrl: team.logo,
+                        altLogoUrl: team.teamFlag,
                         systemImage: "flag.fill",
                         size: 150
                     )
@@ -170,7 +180,7 @@ struct FavoriteDetailView: View {
                             .font(.appTitle(size: 32))
                         
                         HStack {
-                            Text(team.teamType.capitalized)
+                            Text((team.nationalTeam ?? false) ? "National Team" : "IPL Team")
                                 .font(.appHeadline(size: 18))
                                 .foregroundColor(.secondary)
                         }
@@ -225,6 +235,10 @@ struct FavoriteDetailView: View {
                 .padding(.horizontal)
             }
             .padding()
+            
+            AdBannerView()
+                .frame(height: 50)
+                .padding(.vertical, 8)
         }
     }
 
@@ -247,6 +261,9 @@ struct FavoriteDetailView: View {
                     .foregroundColor(.white)
                     .cornerRadius(10)
             }
+            AdBannerView()
+                .frame(height: 50)
+                .padding(.vertical, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -254,7 +271,7 @@ struct FavoriteDetailView: View {
     private func loadFavorite() async {
         guard !isLoading else { return }
         isLoading = true
-        errorMessage = nil
+        activeError = nil
         
         do {
             let supabase = SupabaseManager.shared
@@ -286,7 +303,7 @@ struct FavoriteDetailView: View {
                 }
             case "IPL":
                 if let id = profile.ipl_team_id {
-                    async let team = supabase.fetchTeam(id: id)
+                    async let team = supabase.fetchTeam(id: id, isIpl: true)
                     async let detail = supabase.fetchIplTeamDetail(id: id)
                     
                     favoriteIplTeam = try await team
@@ -299,7 +316,7 @@ struct FavoriteDetailView: View {
                 break
             }
         } catch {
-            errorMessage = error.localizedDescription
+            activeError = AppError.from(error)
             print("Error loading favorites:", error)
         }
         

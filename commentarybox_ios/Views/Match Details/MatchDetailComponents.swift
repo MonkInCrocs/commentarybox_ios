@@ -160,7 +160,7 @@ struct PartnershipsView: View {
 
 // MARK: - Match Info Section
 struct MatchInfoSection: View {
-    let info: MatchInfo
+    let data: DetailedMatchData
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -170,14 +170,11 @@ struct MatchInfoSection: View {
                 .padding(.top)
 
             VStack(spacing: 0) {
-                infoRow(label: "Match", value: info.matchName ?? "N/A")
-                infoRow(label: "Series", value: info.series ?? "N/A")
-                infoRow(label: "Date", value: formatDate(info.startTime))
-                infoRow(label: "Time", value: formatTime(info.startTime))
-                infoRow(label: "Toss", value: info.toss ?? "N/A")
-                infoRow(label: "Venue", value: info.venue ?? "N/A")
-                infoRow(label: "Umpires", value: info.umpires ?? "N/A")
-                infoRow(label: "Referee", value: info.referees ?? "N/A")
+                infoRow(label: "Match Type", value: data.matchType ?? "N/A")
+                infoRow(label: "Date", value: formatDate(data.startTime))
+                infoRow(label: "Time", value: formatTime(data.startTime))
+                infoRow(label: "Venue", value: data.venue ?? "N/A")
+                infoRow(label: "Status", value: data.status ?? "N/A")
             }
             .padding()
             .background(.ultraThinMaterial)
@@ -230,24 +227,24 @@ struct MatchInfoSection: View {
 }
 #Preview("Fall of Wickets") {
     FallOfWicketsView(wickets: [
-        Wicket(id: UUID(), matchId: UUID(), teamId: UUID(), playerId: UUID(), score: 45, over: 6.2, player: .dummy),
-        Wicket(id: UUID(), matchId: UUID(), teamId: UUID(), playerId: UUID(), score: 90, over: 12.4, player: .dummy)
+        Wicket(id: 1, matchId: 1, teamId: 1, playerId: 1, score: 45, over: 6.2, player: .dummy),
+        Wicket(id: 2, matchId: 1, teamId: 1, playerId: 2, score: 90, over: 12.4, player: .dummy)
     ])
 }
 
 #Preview("Powerplays") {
     PowerplaysView(powerplays: [
-        Powerplay(id: UUID(), matchId: UUID(), teamId: UUID(), status: "Mandatory", over: 6.0, runs: 45),
-        Powerplay(id: UUID(), matchId: UUID(), teamId: UUID(), status: "Batting", over: 5.0, runs: 40)
+        Powerplay(id: UUID(), matchId: 1, teamId: 1, status: "Mandatory", over: 6.0, runs: 45),
+        Powerplay(id: UUID(), matchId: 1, teamId: 1, status: "Batting", over: 5.0, runs: 40)
     ])
 }
 
 #Preview("Partnerships") {
     PartnershipsView(partnerships: [
-        Partnership(id: UUID(), matchId: UUID(), teamId: UUID(), player1Id: UUID(), player2Id: UUID(), over: 12.4, player1: .dummy, player2: .dummy)
+        Partnership(id: UUID(), matchId: 1, teamId: 1, player1Id: 1, player2Id: 2, over: 12.4, player1: .dummy, player2: .dummy)
     ])
 }
 
 #Preview("Match Info") {
-    MatchInfoSection(info: .dummy)
+    MatchInfoSection(data: .dummy)
 }

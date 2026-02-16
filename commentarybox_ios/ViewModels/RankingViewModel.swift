@@ -15,12 +15,12 @@ class RankingViewModel: ObservableObject {
     @Published var teamRankings: [TeamRanking] = []
     @Published var playerRankings: [PlayerRanking] = []
     @Published var isLoading = false
-    @Published var errorMessage: String?
+    @Published var activeError: Error?
     
     @MainActor
     func fetchRankings() async {
         isLoading = true
-        errorMessage = nil
+        activeError = nil
         
         do {
             if entityType == .teams {
@@ -29,7 +29,7 @@ class RankingViewModel: ObservableObject {
                 playerRankings = try await SupabaseManager.shared.fetchPlayerRankings(format: rankingFormat, category: playerType)
             }
         } catch {
-            errorMessage = error.localizedDescription
+            activeError = AppError.from(error)
             print("Error fetching rankings: \(error)")
         }
         

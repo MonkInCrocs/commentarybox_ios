@@ -1,4 +1,5 @@
 import SwiftUI
+import AudioToolbox
 
 struct FactsView: View {
     @StateObject private var viewModel = InsightsViewModel()
@@ -11,17 +12,21 @@ struct FactsView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            Color.adaptiveBackground.ignoresSafeArea()
             
             if viewModel.isLoading {
                 LoadingView(message: "Loading Facts...")
                     .tint(.white)
-            } else if let error = viewModel.errorMessage {
-                ErrorView(message: error) {
+            } else if let error = viewModel.activeError {
+                ErrorView(error: error) {
                     Task { await viewModel.fetchFacts() }
                 }
             } else if viewModel.facts.isEmpty {
-                EmptyStateView(title: "No facts available", systemImage: "lightbulb.slash")
+                EmptyStateView(
+                    title: "No Facts Available",
+                    message: "We're gathering the most interesting cricket facts for you. Stay tuned!",
+                    icon: "lightbulb.slash"
+                )
             } else {
                 VStack(spacing: 0) {
                     Spacer()
@@ -51,7 +56,7 @@ struct FactsView: View {
                         } label: {
                             Image(systemName: "arrow.left")
                                 .font(.title.bold())
-                                .foregroundColor(.white)
+                                .foregroundColor(.adaptiveText)
                         }
                         .disabled(currentIndex == 0 || isFlipping)
                         .opacity(currentIndex == 0 ? 0.3 : 1)
@@ -61,13 +66,17 @@ struct FactsView: View {
                         } label: {
                             Image(systemName: "arrow.right")
                                 .font(.title.bold())
-                                .foregroundColor(.white)
+                                .foregroundColor(.adaptiveText)
                         }
                         .disabled(currentIndex == viewModel.facts.count - 1 || isFlipping)
                         .opacity(currentIndex == viewModel.facts.count - 1 ? 0.3 : 1)
                     }
                     .padding(.top, 60)
                     .padding(.bottom, 40)
+                    
+                    AdBannerView()
+                        .frame(height: 50)
+                        .padding(.bottom, 8)
                     
                     Spacer(minLength: 20)
                 }
@@ -81,10 +90,19 @@ struct FactsView: View {
         }
     }
     
+
+
     private func navigate(direction: Int) {
         guard !isFlipping else { return }
         let nextIndex = currentIndex + direction
         guard nextIndex >= 0 && nextIndex < viewModel.facts.count else { return }
+        
+        // Haptic Feedback
+        let generator = UIImpactFeedbackGenerator(style: .light)
+        generator.impactOccurred()
+        
+        // System Sound (Tock)
+        AudioServicesPlaySystemSound(1104)
         
         isFlipping = true
         
@@ -129,13 +147,13 @@ struct FactCard: View {
             }
             .frame(height: 300)
             .frame(maxWidth: .infinity)
-            .background(Color.white.opacity(0.05))
+            .background(Color.adaptiveCardBackground.opacity(0.3))
             
             // Content Section
             VStack(alignment: .center, spacing: 20) {
                 Text(fact.fact ?? "N/A")
                     .font(.appTitle(size: 20))
-                    .foregroundColor(.white)
+                    .foregroundColor(.adaptiveText)
                     .multilineTextAlignment(.center)
                     .lineLimit(6)
                     .fixedSize(horizontal: false, vertical: true)
@@ -153,7 +171,7 @@ struct FactCard: View {
             .padding(24)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(white: 0.15))
+        .background(Color.adaptiveCardBackground)
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(
             RoundedRectangle(cornerRadius: 16)

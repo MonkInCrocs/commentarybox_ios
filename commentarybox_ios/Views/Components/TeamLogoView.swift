@@ -2,12 +2,22 @@ import SwiftUI
 
 struct TeamLogoView: View {
     let logoUrl: String?
+    let altLogoUrl: String?
     let systemImage: String
     let size: CGFloat
     
+    init(logoUrl: String?, altLogoUrl: String? = nil, systemImage: String, size: CGFloat) {
+        self.logoUrl = logoUrl
+        self.altLogoUrl = altLogoUrl
+        self.systemImage = systemImage
+        self.size = size
+    }
+    
     var body: some View {
+        let finalUrl = (logoUrl != nil && !logoUrl!.isEmpty) ? logoUrl : altLogoUrl
+        
         Group {
-            if let logoUrl = logoUrl, let url = URL(string: logoUrl) {
+            if let logoString = finalUrl, let url = URL(string: logoString) {
                 AsyncImage(url: url) { image in
                     image.resizable()
                          .aspectRatio(contentMode: .fit)

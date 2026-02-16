@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct HomeUpcomingMatchCardWrapper: View {
-    let matchInfo: MatchInfo
     let upcomingMatch: DBUpcomingMatch
     
     @State private var team1: Team?
@@ -14,9 +13,9 @@ struct HomeUpcomingMatchCardWrapper: View {
                     match: UpcomingMatchCardData(
                         team1: createTeamMatchInfo(for: t1, color: .appAccent),
                         team2: createTeamMatchInfo(for: t2, color: .orange),
-                        matchType: matchInfo.matchType ?? "Match",
-                        venue: matchInfo.venue ?? "Venue",
-                        dateTime: upcomingMatch.date?.formatted(date: .abbreviated, time: .shortened) ?? "TBA"
+                        matchType: upcomingMatch.matchType,
+                        venue: upcomingMatch.venue ?? "Venue",
+                        dateTime: upcomingMatch.startTime?.formatted(date: .abbreviated, time: .shortened) ?? "TBA"
                     )
                 )
             } else {
@@ -33,13 +32,11 @@ struct HomeUpcomingMatchCardWrapper: View {
     
     private func fetchTeams() async {
         do {
-            if let team1Id = matchInfo.team1Id {
-                let teams = try await SupabaseManager.shared.fetchTeams()
-                team1 = teams.first { $0.id == team1Id }
+            if let team1Id = upcomingMatch.team1Id {
+                team1 = try await SupabaseManager.shared.fetchTeam(id: team1Id)
             }
-            if let team2Id = matchInfo.team2Id {
-                let teams = try await SupabaseManager.shared.fetchTeams()
-                team2 = teams.first { $0.id == team2Id }
+            if let team2Id = upcomingMatch.team2Id {
+                team2 = try await SupabaseManager.shared.fetchTeam(id: team2Id)
             }
         } catch {
             print("Error fetching teams: \(error)")
@@ -55,7 +52,8 @@ struct HomeUpcomingMatchCardWrapper: View {
             overs: "",
             runRate: "",
             logoSystemImage: "flag.fill",
-            logoUrl: team.logo
+            logoUrl: team.logo,
+            altLogoUrl: team.teamFlag
         )
     }
 }

@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct PreviousMatchCardView: View {
-    let matchInfo: MatchInfo
     let previousMatch: PreviousMatch
     
     @State private var team1: Team?
@@ -13,17 +12,16 @@ struct PreviousMatchCardView: View {
             if let t1 = team1, let t2 = team2 {
                 PreviousMatchCard(
                     match: PreviousMatchCardData(
-                        id: matchInfo.id,
-                        matchType: matchInfo.matchType ?? "Match",
+                        id: UUID(), // Placeholder since design might expect UUID for UI, but data is Int
+                        matchType: previousMatch.matchType ?? "Match",
                         team1: createTeamMatchInfo(for: t1, isTeam1: true),
                         team2: createTeamMatchInfo(for: t2, isTeam1: false),
                         result: generateResultString(),
-                        venue: matchInfo.venue ?? "Venue",
+                        venue: previousMatch.venueName ?? "Venue",
                         date: previousMatch.startTime?.formatted(date: .abbreviated, time: .omitted) ?? ""
                     )
                 )
             } else {
-                // Loading state card
                 RoundedRectangle(cornerRadius: 16)
                     .fill(Color.gray.opacity(0.1))
                     .frame(height: 160)
@@ -37,17 +35,14 @@ struct PreviousMatchCardView: View {
     
     private func fetchTeams() async {
         do {
-            if let team1Id = matchInfo.team1Id {
-                let teams = try await SupabaseManager.shared.fetchTeams()
-                team1 = teams.first { $0.id == team1Id }
+            if let team1Id = previousMatch.team1Id {
+                team1 = try await SupabaseManager.shared.fetchTeam(id: team1Id)
             }
-            if let team2Id = matchInfo.team2Id {
-                let teams = try await SupabaseManager.shared.fetchTeams()
-                team2 = teams.first { $0.id == team2Id }
+            if let team2Id = previousMatch.team2Id {
+                team2 = try await SupabaseManager.shared.fetchTeam(id: team2Id)
             }
             if let winnerId = previousMatch.winnerId {
-                let teams = try await SupabaseManager.shared.fetchTeams()
-                winnerTeam = teams.first { $0.id == winnerId }
+                winnerTeam = try await SupabaseManager.shared.fetchTeam(id: winnerId)
             }
         } catch {
             print("Error fetching teams: \(error)")
@@ -55,17 +50,18 @@ struct PreviousMatchCardView: View {
     }
     
     private func createTeamMatchInfo(for team: Team, isTeam1: Bool) -> TeamMatchInfo {
-        // In a real app, parse previousMatch.finalScore to get actual runs/wickets
-        // For now, using placeholder scores to match the UI requirements
+        let score = isTeam1 ? (previousMatch.team1Runs != nil ? "\(previousMatch.team1Runs!)" : "Score TBD") : (previousMatch.team2Runs != nil ? "\(previousMatch.team2Runs!)" : "Score TBD")
+        
         return TeamMatchInfo(
             name: team.name,
             shortName: String(team.name.prefix(3)).uppercased(),
-            color: isTeam1 ? .appAccent : .red, // Simple color logic
-            score: isTeam1 ? "250/8" : "248/10", // Placeholder
-            overs: isTeam1 ? "50.0" : "49.5",    // Placeholder
-            runRate: isTeam1 ? "5.00" : "4.96",  // Placeholder
+            color: isTeam1 ? .appAccent : .red,
+            score: score,
+            overs: "Overs TBD",
+            runRate: "0.0",
             logoSystemImage: "flag.fill",
-            logoUrl: team.logo
+            logoUrl: team.logo,
+            altLogoUrl: team.teamFlag
         )
     }
     

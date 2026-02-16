@@ -1,14 +1,11 @@
 import SwiftUI
 
 struct TournamentView: View {
-    typealias MatchPair = (MatchInfo, PreviousMatch)
-    typealias UpcomingPair = (MatchInfo, DBUpcomingMatch)
-
     @State private var selectedTab: TournamentTab = .upcoming
-    @State private var previousMatches: [MatchPair] = []
-    @State private var upcomingMatches: [UpcomingPair] = []
+    @State private var previousMatches: [PreviousMatch] = []
+    @State private var upcomingMatches: [DBUpcomingMatch] = []
     @State private var isLoading = false
-    @State private var errorMessage: String?
+    @State private var activeError: Error?
 
     enum TournamentTab: String, CaseIterable {
         case previous = "Previous"
@@ -23,8 +20,10 @@ struct TournamentView: View {
                 VStack(spacing: 16) {
                     if isLoading {
                         ProgressView().padding(.top, 40)
-                    } else if let error = errorMessage {
-                        errorView(error)
+                    } else if let error = activeError {
+                        ErrorView(error: error) {
+                            Task { await fetchMatches() }
+                        }
                     } else {
                         contentView
                     }
@@ -60,11 +59,11 @@ struct TournamentView: View {
             if previousMatches.isEmpty {
                 emptyStateView(icon: "sportscourt", message: "No previous matches")
             } else {
-                ForEach(previousMatches, id: \.0.id) { pair in
+                ForEach(previousMatches) { match in
                     NavigationLink {
-                        MatchDetailsView(matchId: pair.0.id, isLive: false)
+                        MatchDetailsView(matchId: match.matchId, isLive: false)
                     } label: {
-                        PreviousMatchCardView(matchInfo: pair.0, previousMatch: pair.1)
+                        PreviousMatchCardView(previousMatch: match)
                     }
                     .buttonStyle(.plain)
                 }
@@ -73,31 +72,11 @@ struct TournamentView: View {
             if upcomingMatches.isEmpty {
                 emptyStateView(icon: "calendar", message: "No upcoming matches")
             } else {
-                ForEach(upcomingMatches, id: \.0.id) { pair in
-                    UpcomingMatchCardView(matchInfo: pair.0, upcomingMatch: pair.1)
+                ForEach(upcomingMatches) { upcoming in
+                    UpcomingMatchCardView(upcomingMatch: upcoming)
                 }
             }
         }
-    }
-    
-    private func errorView(_ error: String) -> some View {
-        VStack(spacing: 12) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.largeTitle)
-                .foregroundStyle(.orange)
-            Text("Error Loading")
-                .font(.appHeadline(size: 18))
-            Text(error)
-                .font(.appBody(size: 15))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Button("Retry") {
-                Task { await fetchMatches() }
-            }
-            .font(.appBodyBold(size: 16))
-            .buttonStyle(.bordered)
-        }
-        .padding(.top, 100)
     }
     
     private func emptyStateView(icon: String, message: String) -> some View {
@@ -114,7 +93,7 @@ struct TournamentView: View {
 
     private func fetchMatches() async {
         isLoading = true
-        errorMessage = nil
+        activeError = nil
         do {
             if selectedTab == .previous {
                 previousMatches = try await SupabaseManager.shared.fetchPreviousMatches()
@@ -122,14 +101,8 @@ struct TournamentView: View {
                 upcomingMatches = try await SupabaseManager.shared.fetchUpcomingMatches()
             }
         } catch {
-            errorMessage = error.localizedDescription
+            activeError = AppError.from(error)
         }
         isLoading = false
-    }
-}
-
-#Preview {
-    NavigationStack {
-        TournamentView()
     }
 }

@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct HomeLiveMatchCardWrapper: View {
-    let matchInfo: MatchInfo
     let liveMatch: DBLiveMatch
     
     @State private var team1: Team?
@@ -13,7 +12,7 @@ struct HomeLiveMatchCardWrapper: View {
                 LiveMatchCard(
                     match: LiveMatchCardData(
                         status: liveMatch.status ?? "LIVE",
-                        matchType: matchInfo.matchType ?? "Match",
+                        matchType: liveMatch.matchType ?? "Match",
                         team1: createTeamMatchInfo(for: t1, score: "Live", overs: "Scorecard"),
                         team2: createTeamMatchInfo(for: t2, score: "-", overs: ""),
                         stickerText: "Live Action",
@@ -39,13 +38,11 @@ struct HomeLiveMatchCardWrapper: View {
     
     private func fetchTeams() async {
         do {
-            if let team1Id = matchInfo.team1Id {
-                let teams = try await SupabaseManager.shared.fetchTeams()
-                team1 = teams.first { $0.id == team1Id }
+            if let team1Id = liveMatch.team1Id {
+                team1 = try await SupabaseManager.shared.fetchTeam(id: team1Id)
             }
-            if let team2Id = matchInfo.team2Id {
-                let teams = try await SupabaseManager.shared.fetchTeams()
-                team2 = teams.first { $0.id == team2Id }
+            if let team2Id = liveMatch.team2Id {
+                team2 = try await SupabaseManager.shared.fetchTeam(id: team2Id)
             }
         } catch {
             print("Error fetching teams: \(error)")
@@ -61,7 +58,8 @@ struct HomeLiveMatchCardWrapper: View {
             overs: overs,
             runRate: "0.0",
             logoSystemImage: "flag.fill",
-            logoUrl: team.logo
+            logoUrl: team.logo,
+            altLogoUrl: team.teamFlag
         )
     }
 }

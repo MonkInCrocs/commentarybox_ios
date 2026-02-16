@@ -112,6 +112,7 @@ private func teamView(
         VStack(alignment: .center, spacing: 4) {
             TeamLogoView(
                 logoUrl: team.logoUrl,
+                altLogoUrl: team.altLogoUrl,
                 systemImage: team.logoSystemImage,
                 size: 70
             )

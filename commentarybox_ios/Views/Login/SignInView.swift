@@ -28,6 +28,10 @@ struct SignInView: View {
                 }
                 .signInWithAppleButtonStyle(.black)
                 .frame(height: 50)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(Color.appYellow, lineWidth: 1)
+                )
                 .padding()
             }
         }

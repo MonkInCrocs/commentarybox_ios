@@ -50,10 +50,10 @@ struct PositionView: View {
                     if viewModel.isLoading {
                         ProgressView()
                             .padding(.top, 40)
-                    } else if let error = viewModel.errorMessage {
-                        Text(error)
-                            .foregroundStyle(.red)
-                            .padding()
+                    } else if let error = viewModel.activeError {
+                        ErrorView(error: error) {
+                            Task { await viewModel.fetchRankings() }
+                        }
                     } else {
                         if viewModel.entityType == .teams {
                             TeamRankingListView(rankings: viewModel.teamRankings)

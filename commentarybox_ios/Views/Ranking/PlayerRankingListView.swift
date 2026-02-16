@@ -62,14 +62,18 @@ struct PlayerRankingListView: View {
                 }
                 .buttonStyle(.plain)
             }
+            
+            AdBannerView()
+                .frame(height: 50)
+                .padding(.vertical, 8)
         }
     }
 }
 
 #Preview {
     PlayerRankingListView(rankings: [
-        PlayerRanking(id: UUID(), playerId: UUID(), format: "Test", category: "Batting", position: 1, rating: 920, updatedAt: Date(), player: .dummy),
-        PlayerRanking(id: UUID(), playerId: UUID(), format: "Test", category: "Batting", position: 2, rating: 880, updatedAt: Date(), player: .dummy)
+        PlayerRanking(id: 1, playerId: 1, format: "Test", category: "Batting", position: 1, rating: 920, updatedAt: Date(), player: .dummy),
+        PlayerRanking(id: 2, playerId: 2, format: "Test", category: "Batting", position: 2, rating: 880, updatedAt: Date(), player: .dummy)
     ])
     .padding()
 }

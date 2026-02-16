@@ -17,6 +17,7 @@ struct TeamMatchInfo {
     let runRate: String
     let logoSystemImage: String 
     let logoUrl: String?
+    let altLogoUrl: String?
 }
 
 enum BattingSide {
@@ -65,7 +66,8 @@ extension TeamMatchInfo {
         overs: "45.2",
         runRate: "5.5",
         logoSystemImage: "flag.fill",
-        logoUrl: nil
+        logoUrl: nil,
+        altLogoUrl: nil
     )
 }
 
@@ -82,7 +84,8 @@ extension LiveMatchCardData {
             overs: "50.0",
             runRate: "4.96",
             logoSystemImage: "flag.fill",
-            logoUrl: nil
+            logoUrl: nil,
+            altLogoUrl: nil
         ),
         stickerText: "India needs 12 runs to win",
         bowlerName: "M. Starc",
@@ -105,7 +108,8 @@ extension UpcomingMatchCardData {
             overs: "0.0",
             runRate: "0.0",
             logoSystemImage: "flag.fill",
-            logoUrl: nil
+            logoUrl: nil,
+            altLogoUrl: nil
         ),
         matchType: "T20I",
         venue: "Wankhede Stadium, Mumbai",

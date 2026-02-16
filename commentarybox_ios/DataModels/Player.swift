@@ -1,10 +1,10 @@
 import Foundation
 
 struct Player: Codable, Identifiable, Equatable, Hashable {
-    let id: UUID
+    let id: Int
     let name: String
-    let nationalTeamId: UUID?
-    let iplTeamId: UUID?
+    let nationalTeamId: Int?
+    let iplTeamId: Int?
     let role: String?
     let battingStyle: String?
     let bowlingStyle: String?
@@ -42,10 +42,10 @@ struct Player: Codable, Identifiable, Equatable, Hashable {
 
 extension Player {
     static let dummy = Player(
-        id: UUID(),
+        id: 1,
         name: "Virat Kohli",
-        nationalTeamId: UUID(),
-        iplTeamId: UUID(),
+        nationalTeamId: 1,
+        iplTeamId: 1,
         role: "Batsman",
         battingStyle: "Right-hand bat",
         bowlingStyle: "Right-arm medium",

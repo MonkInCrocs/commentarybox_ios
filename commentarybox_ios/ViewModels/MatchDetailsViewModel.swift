@@ -4,16 +4,16 @@ import Combine
 class MatchDetailsViewModel: ObservableObject {
     @Published var matchData: DetailedMatchData?
     @Published var isLoading = true
-    @Published var errorMessage: String?
+    @Published var activeError: Error?
     
     @MainActor
-    func fetchMatchDetails(matchId: UUID, isLive: Bool) async {
+    func fetchMatchDetails(matchId: Int, isLive: Bool) async {
         isLoading = true
-        errorMessage = nil
+        activeError = nil
         do {
             matchData = try await SupabaseManager.shared.fetchDetailedMatchData(matchId: matchId, isLive: isLive)
         } catch {
-            errorMessage = error.localizedDescription
+            activeError = AppError.from(error)
             print("Error fetching match details: \(error)")
         }
         isLoading = false

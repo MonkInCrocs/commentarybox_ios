@@ -1,4 +1,5 @@
 import SwiftUI
+import AudioToolbox
 
 struct VenuesView: View {
 
@@ -12,17 +13,21 @@ struct VenuesView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            Color.adaptiveBackground.ignoresSafeArea()
             
             if viewModel.isLoading {
                 LoadingView(message: "Loading Venues...")
                     .tint(.white)
-            } else if let error = viewModel.errorMessage {
-                ErrorView(message: error) {
+            } else if let error = viewModel.activeError {
+                ErrorView(error: error) {
                     Task { await viewModel.fetchVenues() }
                 }
             } else if viewModel.venues.isEmpty {
-                EmptyStateView(title: "No venues available", systemImage: "mappin.slash")
+                EmptyStateView(
+                    title: "No Venues Available",
+                    message: "We couldn't find any cricket stadiums. They'll appear here once added to our list.",
+                    icon: "mappin.slash"
+                )
             } else {
                 VStack(spacing: 0) {
                     Spacer()
@@ -52,7 +57,7 @@ struct VenuesView: View {
                         } label: {
                             Image(systemName: "arrow.left")
                                 .font(.title.bold())
-                                .foregroundColor(.white)
+                                .foregroundColor(.adaptiveText)
                         }
                         .disabled(currentIndex == 0 || isFlipping)
                         .opacity(currentIndex == 0 ? 0.3 : 1)
@@ -62,13 +67,17 @@ struct VenuesView: View {
                         } label: {
                             Image(systemName: "arrow.right")
                                 .font(.title.bold())
-                                .foregroundColor(.white)
+                                .foregroundColor(.adaptiveText)
                         }
                         .disabled(currentIndex == viewModel.venues.count - 1 || isFlipping)
                         .opacity(currentIndex == viewModel.venues.count - 1 ? 0.3 : 1)
                     }
                     .padding(.top, 60)
                     .padding(.bottom, 40)
+                    
+                    AdBannerView()
+                        .frame(height: 50)
+                        .padding(.bottom, 8)
                     
                     Spacer(minLength: 20)
                 }
@@ -86,6 +95,13 @@ struct VenuesView: View {
         guard !isFlipping else { return }
         let nextIndex = currentIndex + direction
         guard nextIndex >= 0 && nextIndex < viewModel.venues.count else { return }
+        
+        // Haptic Feedback
+        let generator = UIImpactFeedbackGenerator(style: .light)
+        generator.impactOccurred()
+        
+        // System Sound (Tock)
+        AudioServicesPlaySystemSound(1104)
         
         isFlipping = true
         
@@ -145,7 +161,7 @@ struct VenueCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text(venue.name ?? "Unknown Venue")
                     .font(.appTitle(size: 22))
-                    .foregroundColor(.white)
+                    .foregroundColor(.adaptiveText)
                 
                 HStack {
                     Text("\(venue.city ?? "N/A") • \(venue.country ?? "N/A")")
@@ -169,7 +185,7 @@ struct VenueCard: View {
             }
             .padding(24)
         }
-        .background(Color(white: 0.15))
+        .background(Color.adaptiveCardBackground)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)

@@ -16,7 +16,7 @@ struct ChallengeCategoryView: View {
     @State private var currentIndex = 0
     @State private var sessionScore = 0
     @State private var isLoading = false
-    @State private var errorMessage: String?
+    @State private var activeError: Error?
     
     @State private var selectedOption: String?
     @State private var isAnswered = false
@@ -24,6 +24,7 @@ struct ChallengeCategoryView: View {
     @State private var feedbackIsCorrect = false
     
     @State private var isQuizCompleted = false
+    @StateObject private var adLoader = InterstitialAdLoader()
     
     var body: some View {
         ZStack {
@@ -56,16 +57,11 @@ struct ChallengeCategoryView: View {
                     Spacer()
                     ProgressView()
                     Spacer()
-                } else if let error = errorMessage {
+                } else if let error = activeError {
                     Spacer()
-                    Text(error)
-                        .font(.appBody(size: 15))
-                        .foregroundColor(.red)
-                        .padding()
-                    Button("Retry") {
+                    ErrorView(error: error) {
                         Task { await fetchQuestions() }
                     }
-                    .font(.appBodyBold(size: 16))
                     Spacer()
                 } else if isQuizCompleted {
                     completionView
@@ -94,6 +90,7 @@ struct ChallengeCategoryView: View {
         .navigationTitle(category)
         .navigationBarTitleDisplayMode(.inline)
         .task {
+            adLoader.loadAd()
             await fetchQuestions()
         }
         .onDisappear {
@@ -177,6 +174,7 @@ struct ChallengeCategoryView: View {
                 }
                 
                 Button {
+                    adLoader.showAd()
                     dismiss()
                 } label: {
                     Text("Done")
@@ -231,12 +229,12 @@ struct ChallengeCategoryView: View {
     
     private func fetchQuestions() async {
         isLoading = true
-        errorMessage = nil
+        activeError = nil
         do {
             let fetched = try await SupabaseManager.shared.fetchMiniChallenges(category: category)
             questions = fetched.shuffled()
         } catch {
-            errorMessage = "Failed to load questions: \(error.localizedDescription)"
+            activeError = AppError.from(error)
         }
         isLoading = false
     }

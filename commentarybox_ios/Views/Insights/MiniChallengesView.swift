@@ -42,11 +42,11 @@ struct MiniChallengesView: View {
                 if viewModel.isLoading {
                     ProgressView()
                         .padding()
-                } else if let error = viewModel.errorMessage {
-                    Text(error)
-                        .font(.appBody(size: 15))
-                        .foregroundColor(.red)
-                        .padding()
+                } else if let error = viewModel.activeError {
+                    ErrorView(error: error) {
+                        Task { await viewModel.fetchChallengesData() }
+                    }
+                    .padding()
                 } else if viewModel.categories.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "questionmark.circle.fill")
@@ -124,7 +124,7 @@ struct CategoryCard: View {
         .frame(maxWidth: .infinity)
         .frame(height: 130)
         .padding()
-        .background(Color.gray.opacity(0.1))
+        .background(.ultraThinMaterial)
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(
             RoundedRectangle(cornerRadius: 16)

@@ -1,0 +1,51 @@
+{
+    "Simulator Target Bundle": "atharv.choughule.dev.commentarybox-ios",
+    "aps": {
+        "timestamp": 1770789162,
+        "event": "start",
+        "content-state": {
+            "matchId": 68521,
+            "format": "T20",
+            "status": "LIVE",
+            "currentInnings": 1,
+            "teams": {
+                "home": {
+                    "id": 46,
+                    "name": "Afghanistan",
+                    "code": "AFG",
+                    "flag": "https://cdn.sportmonks.com/images/cricket/teams/14/46.png"
+                },
+                "away": {
+                    "id": 40,
+                    "name": "South Africa",
+                    "code": "SA",
+                    "flag": "https://cdn.sportmonks.com/images/cricket/teams/8/40.png"
+                }
+            },
+            "scores": [
+                {
+                    "teamId": 40,
+                    "inning": 1,
+                    "runs": 35,
+                    "wickets": 1,
+                    "overs": 5.1,
+                    "completed": false
+                }
+            ],
+            "meta": {
+                "round": "13th Match",
+                "startTime": "2026-02-11T05:30:00.000000Z"
+            }
+        },
+        "attributes-type": "MatchLiveActivityAttributes",
+        "attributes": {
+            "matchId": 68521,
+            "matchName": "AFG vs SA"
+        },
+        "alert": {
+            "title": "Live Activity Started",
+            "body": "AFG vs SA is now live!",
+            "sound": "default"
+        }
+    }
+}

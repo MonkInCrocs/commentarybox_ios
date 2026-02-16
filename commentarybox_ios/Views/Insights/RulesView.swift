@@ -8,26 +8,36 @@ struct RulesView: View {
         Group {
             if viewModel.isLoading {
                 LoadingView(message: "Loading rules...")
-            } else if let error = viewModel.errorMessage {
-                ErrorView(message: error) {
+            } else if let error = viewModel.activeError {
+                ErrorView(error: error) {
                     Task { await viewModel.fetchRules() }
                 }
             } else if viewModel.rules.isEmpty {
-                EmptyStateView(title: "No rules available", systemImage: "book.closed")
+                EmptyStateView(
+                    title: "No Rules Available",
+                    message: "We'll add the latest cricket rules here soon. Check back later!",
+                    icon: "book.closed"
+                )
             } else {
-                List(viewModel.rules) { rule in
-                    VStack(alignment: .leading, spacing: 8) {
-                        if let title = rule.title {
-                            Text(title)
-                                .font(.appHeadline(size: 18))
+                VStack(spacing: 0) {
+                    List(viewModel.rules) { rule in
+                        VStack(alignment: .leading, spacing: 8) {
+                            if let title = rule.title {
+                                Text(title)
+                                    .font(.appHeadline(size: 18))
+                            }
+                            if let desc = rule.description {
+                                Text(desc)
+                                    .font(.appBody(size: 15))
+                                    .foregroundColor(.gray)
+                            }
                         }
-                        if let desc = rule.description {
-                            Text(desc)
-                                .font(.appBody(size: 15))
-                                .foregroundColor(.gray)
-                        }
+                        .padding(.vertical, 4)
                     }
-                    .padding(.vertical, 4)
+                    
+                    AdBannerView()
+                        .frame(height: 50)
+                        .padding(.vertical, 8)
                 }
             }
         }

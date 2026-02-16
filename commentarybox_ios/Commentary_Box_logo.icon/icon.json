@@ -6,33 +6,9 @@
     {
       "layers" : [
         {
-          "fill" : {
-            "solid" : "extended-srgb:0.00000,0.53333,1.00000,1.00000"
-          },
-          "image-name" : "00-02.png",
-          "name" : "00-02",
-          "position-specializations" : [
-            {
-              "idiom" : "square",
-              "value" : {
-                "scale" : 0.25,
-                "translation-in-points" : [
-                  0,
-                  0
-                ]
-              }
-            },
-            {
-              "idiom" : "watchOS",
-              "value" : {
-                "scale" : 0.25,
-                "translation-in-points" : [
-                  0,
-                  0
-                ]
-              }
-            }
-          ]
+          "glass" : false,
+          "image-name" : "Asset 20.svg",
+          "name" : "Asset 20"
         }
       ],
       "shadow" : {

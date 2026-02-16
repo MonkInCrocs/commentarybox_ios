@@ -8,15 +8,22 @@ struct TeamDetailView: View {
     @State private var iplTeamDetail: IPLTeamDetail?
     @State private var currentCaptain: Player?
     @State private var isLoading = false
-    @State private var errorMessage: String?
+    @State private var activeError: Error?
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
+        Group {
+            if let error = activeError {
+                ErrorView(error: error) {
+                    Task { await fetchTeamData() }
+                }
+            } else {
+                ScrollView {
+                    VStack(spacing: 24) {
                 // MARK: - Team Header
                 VStack(spacing: 16) {
                     TeamLogoView(
                         logoUrl: team.logo,
+                        altLogoUrl: team.teamFlag,
                         systemImage: "flag.fill",
                         size: 150
                     )
@@ -26,7 +33,7 @@ struct TeamDetailView: View {
                             .font(.appTitle(size: 32))
                         
                         HStack {
-                            Text(team.teamType.capitalized)
+                            Text((team.nationalTeam ?? false) ? "National Team" : "IPL Team")
                                 .font(.appHeadline(size: 18))
                                 .foregroundColor(.secondary)
                             
@@ -48,7 +55,7 @@ struct TeamDetailView: View {
                         .font(.appHeadline(size: 20))
                         .padding(.bottom, 4)
                     
-                    if team.teamType == "national", let detail = nationalTeamDetail {
+                    if (team.nationalTeam ?? false), let detail = nationalTeamDetail {
                         if let captain = currentCaptain {
                             playerInfoRow(title: "Captain", player: captain)
                         } else if detail.currentCaptainPlayerId != nil {
@@ -59,7 +66,7 @@ struct TeamDetailView: View {
                         infoRow(title: "ODI World Cups", value: detail.worldCupsOdi != nil ? "\(detail.worldCupsOdi!)" : "0")
                         infoRow(title: "T20 World Cups", value: detail.worldCupsT20 != nil ? "\(detail.worldCupsT20!)" : "0")
                         infoRow(title: "ICC Trophies", value: detail.icctrophies != nil ? "\(detail.icctrophies!)" : "0")
-                    } else if team.teamType == "ipl", let detail = iplTeamDetail {
+                    } else if !(team.nationalTeam ?? false), let detail = iplTeamDetail {
                         if let homeCity = team.homeCity {
                             infoRow(title: "Home City", value: homeCity)
                         }
@@ -105,9 +112,11 @@ struct TeamDetailView: View {
                     .padding(.horizontal)
                 }
                 
-                Spacer(minLength: 20)
+                    Spacer(minLength: 20)
+                }
             }
         }
+    }
         .navigationTitle(team.name)
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -149,17 +158,17 @@ struct TeamDetailView: View {
     private func fetchTeamData() async {
         isLoading = true
         do {
-            if team.teamType == "national" {
+            if team.nationalTeam ?? false {
                 let detail = try await SupabaseManager.shared.fetchNationalTeamDetail(id: team.id)
                 self.nationalTeamDetail = detail
                 if let captainId = detail?.currentCaptainPlayerId {
                     self.currentCaptain = try await SupabaseManager.shared.fetchPlayer(id: captainId)
                 }
-            } else if team.teamType == "ipl" {
+            } else if !(team.nationalTeam ?? false) {
                 self.iplTeamDetail = try await SupabaseManager.shared.fetchIplTeamDetail(id: team.id)
             }
         } catch {
-            errorMessage = error.localizedDescription
+            activeError = AppError.from(error)
         }
         isLoading = false
     }

@@ -1,7 +1,7 @@
 import Foundation
 
 struct Venue: Codable, Identifiable {
-    let id: UUID
+    let id: Int
     let name: String?
     let city: String?
     let capacity: Int?
@@ -24,7 +24,7 @@ struct Venue: Codable, Identifiable {
 
 extension Venue {
     static let dummy = Venue(
-        id: UUID(),
+        id: 1,
         name: "Wankhede Stadium",
         city: "Mumbai",
         capacity: 33000,

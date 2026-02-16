@@ -2,7 +2,7 @@ import Foundation
 
 struct PlayerCareer: Codable, Identifiable, Hashable {
     let id: UUID
-    let playerId: UUID
+    let playerId: Int
     let type: String
     let matches: Int
     let innings: Int

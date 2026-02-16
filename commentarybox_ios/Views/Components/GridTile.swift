@@ -18,7 +18,7 @@ struct GridTile<Destination: View>: View {
                 
                 Text(title)
                     .font(.appHeadline(size: 18))
-                    .foregroundColor(.white)
+                    .foregroundColor(.adaptiveText)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 140)

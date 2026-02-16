@@ -130,8 +130,9 @@ struct PreviousMatchCard: View {
             VStack(alignment: .center, spacing: 4) {
                 TeamLogoView(
                     logoUrl: team.logoUrl,
+                    altLogoUrl: team.altLogoUrl,
                     systemImage: team.logoSystemImage,
-                    size: 80
+                    size: 70
                 )
                 
                 Text(team.name)

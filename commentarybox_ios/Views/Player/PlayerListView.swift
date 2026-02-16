@@ -14,7 +14,7 @@ struct PlayerListView: View {
 
     @State private var players: [Player] = []
     @State private var isLoading = false
-    @State private var errorMessage: String?
+    @State private var activeError: Error?
 
     var body: some View {
         ScrollView {
@@ -22,10 +22,10 @@ struct PlayerListView: View {
                 if isLoading {
                     ProgressView()
                         .padding()
-                } else if let errorMessage = errorMessage {
-                    Text(errorMessage)
-                        .foregroundColor(.red)
-                        .padding()
+                } else if let error = activeError {
+                    ErrorView(error: error) {
+                        Task { await fetchPlayers() }
+                    }
                 } else {
                     if players.isEmpty {
                         VStack(spacing: 12) {
@@ -54,6 +54,10 @@ struct PlayerListView: View {
                         }
                     }
                 }
+                
+                AdBannerView()
+                    .frame(height: 50)
+                    .padding(.vertical, 8)
             }
             .padding()
         }
@@ -68,7 +72,7 @@ struct PlayerListView: View {
         do {
             players = try await SupabaseManager.shared.fetchPlayers(for: team.id)
         } catch {
-            errorMessage = error.localizedDescription
+            activeError = AppError.from(error)
         }
         isLoading = false
     }
@@ -83,9 +87,19 @@ struct PlayerGridCard: View {
                 .fill(Color.appAccent.opacity(0.1))
                 .frame(width: 60, height: 60)
                 .overlay(
-                    Text(String(player.name.prefix(1)))
-                        .font(.title3.bold())
-                        .foregroundStyle(.appAccent)
+                    Group {
+                        if let photoUrl = player.photo, let url = URL(string: photoUrl) {
+                            AsyncImage(url: url) { image in
+                                image.resizable()
+                                     .aspectRatio(contentMode: .fill)
+                                     .clipShape(Circle())
+                            } placeholder: {
+                                initialPlaceholder
+                            }
+                        } else {
+                            initialPlaceholder
+                        }
+                    }
                 )
             
             VStack(spacing: 2) {
@@ -112,5 +126,11 @@ struct PlayerGridCard: View {
             RoundedRectangle(cornerRadius: 12)
                 .stroke(Color.appYellow, lineWidth: 1)
         )
+    }
+    
+    private var initialPlaceholder: some View {
+        Text(String(player.name.prefix(1)))
+            .font(.title3.bold())
+            .foregroundStyle(.appAccent)
     }
 }

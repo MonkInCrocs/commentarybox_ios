@@ -1,11 +1,11 @@
 import Foundation
 
 struct NationalTeamDetail: Codable {
-    let teamId: UUID
+    let teamId: Int
     let worldCupsOdi: Int?
     let worldCupsT20: Int?
     let icctrophies: Int?
-    let currentCaptainPlayerId: UUID?
+    let currentCaptainPlayerId: Int?
     let currentCoach: String?
 
     enum CodingKeys: String, CodingKey {
@@ -19,7 +19,7 @@ struct NationalTeamDetail: Codable {
 }
 
 struct IPLTeamDetail: Codable {
-    let teamId: UUID
+    let teamId: Int
     let owner: String?
     let foundedYear: Int?
     let championships: Int?

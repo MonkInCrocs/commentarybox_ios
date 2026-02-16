@@ -1,8 +1,8 @@
 import Foundation
 
 struct PlayerRanking: Identifiable, Codable {
-    let id: UUID
-    let playerId: UUID
+    let id: Int
+    let playerId: Int
     let format: String // Test, ODI, T20I
     let category: String // Batting, Bowling, AllRounder
     let position: Int?

@@ -1,8 +1,8 @@
 import Foundation
 
 struct TeamRanking: Identifiable, Codable {
-    let id: UUID
-    let teamId: UUID?
+    let id: Int
+    let teamId: Int?
     let format: String? // Test, ODI, T20I
     let position: Int?
     let matches: Int?

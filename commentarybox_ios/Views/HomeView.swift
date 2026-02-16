@@ -1,26 +1,37 @@
 import SwiftUI
+import RevenueCatUI
 
 struct HomeView: View {
     
     @State private var isEnabled = false
     @StateObject private var viewModel = HomeViewModel()
+    @State private var displayPaywall = false
+    @EnvironmentObject var subscriptionManager: SubscriptionManager
     
     var body: some View {
         ScrollView {
-            LazyVStack {
-                ZStack {
-                    Color.randomSVGGradient()
-                        .mask(
-                            Image("Asset 17")
-                                .resizable()
-                                .scaledToFit()
-                                .padding(40)
-                                .scaleEffect(1.25)
-                        )
+            if let error = viewModel.activeError {
+                ErrorView(error: error) {
+                    Task { await viewModel.fetchHomeData() }
                 }
-                .aspectRatio(16/9, contentMode: .fit)
-                .frame(maxWidth: .infinity)
-                .background(Color.gray.opacity(0.1))
+                .frame(height: 500)
+            } else {
+                LazyVStack {
+                GeometryReader { geometry in
+                    ZStack {
+                        Color.randomSVGGradient()
+                            .mask(
+                                Image("Asset 17")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .padding(geometry.size.width * 0.1)
+                                    .scaleEffect(1.25)
+                            )
+                    }
+                    .frame(width: geometry.size.width, height: geometry.size.width * 9/16)
+                    .background(Color.gray.opacity(0.1))
+                }
+                .frame(height: UIScreen.screenWidth * 9/16)
 
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Live Match")
@@ -33,11 +44,11 @@ struct HomeView: View {
                             .foregroundStyle(.secondary)
                     } else {
                         VStack(spacing: 16) {
-                            ForEach(viewModel.liveMatches, id: \.0.id) { info, live in
+                            ForEach(viewModel.liveMatches, id: \.matchId) { live in
                                 NavigationLink {
-                                    MatchDetailsView(matchId: info.id, isLive: true)
+                                    MatchDetailsView(matchId: live.matchId, isLive: true)
                                 } label: {
-                                    HomeLiveMatchCardWrapper(matchInfo: info, liveMatch: live)
+                                    HomeLiveMatchCardWrapper(liveMatch: live)
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -69,8 +80,8 @@ struct HomeView: View {
                     } else {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 16) {
-                                ForEach(viewModel.upcomingMatches.prefix(3), id: \.0.id) { info, upcoming in
-                                    HomeUpcomingMatchCardWrapper(matchInfo: info, upcomingMatch: upcoming)
+                                ForEach(viewModel.upcomingMatches.prefix(3), id: \.matchId) { upcoming in
+                                    HomeUpcomingMatchCardWrapper(upcomingMatch: upcoming)
                                         .frame(width: 320)
                                 }
                             }
@@ -99,6 +110,10 @@ struct HomeView: View {
                             )
                             .padding(.horizontal)
                 
+                AdBannerView()
+                    .frame(height: 50)
+                    .padding(.vertical, 8)
+                
                 HStack(spacing: 16){
                     HomePageButtonComponent(
                         title: "Compare",
@@ -116,7 +131,7 @@ struct HomeView: View {
                 HStack(spacing: 16){
                     HomePageButtonComponent(
                         title: "Mini Challenges",
-                        assetName: "Rules",
+                        assetName: "mini challenges",
                         destination: MiniChallengesView()
                     )
                     
@@ -127,19 +142,39 @@ struct HomeView: View {
                     )
                 }.padding(.horizontal)
                 
+                }
+            }
+        }
+        .onChange(of: isEnabled) { oldValue, newValue in
+            Task {
+                if newValue {
+                     await LiveActivityManager.shared.enablePushToStart()
+                } else {
+                     await LiveActivityManager.shared.disableLiveActivity()
+                }
             }
         }
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                Button {
-                } label: {
-                    Text("Premium")
-                        .font(.headline)
+                if !subscriptionManager.isPremium {
+                    Button {
+                        displayPaywall = true
+                    } label: {
+                        Text("Premium")
+                            .font(.headline)
+                            .foregroundStyle(.appAccent)
+                    }
                 }
             }
         }
+        .sheet(isPresented: $displayPaywall) {
+            PaywallView()
+        }
         .task {
             await viewModel.fetchHomeData()
+        }
+        .onAppear {
+            self.isEnabled = LiveActivityManager.shared.isActivityEnabled
         }
     }
 }

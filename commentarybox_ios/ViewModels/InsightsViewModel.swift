@@ -10,17 +10,17 @@ class InsightsViewModel: ObservableObject {
     @Published var leaderboard: [LeaderboardEntry] = []
     
     @Published var isLoading = false
-    @Published var errorMessage: String?
+    @Published var activeError: Error?
     
     @MainActor
     func fetchFacts() async {
         isLoading = true
-        errorMessage = nil
+        activeError = nil
         do {
             let fetchedFacts = try await SupabaseManager.shared.fetchFacts()
             self.facts = fetchedFacts.shuffled()
         } catch {
-            errorMessage = "Error loading facts: \(error.localizedDescription)"
+            activeError = AppError.from(error)
             print("Error loading facts: \(error)")
         }
         isLoading = false
@@ -29,11 +29,11 @@ class InsightsViewModel: ObservableObject {
     @MainActor
     func fetchRules() async {
         isLoading = true
-        errorMessage = nil
+        activeError = nil
         do {
             self.rules = try await SupabaseManager.shared.fetchRules()
         } catch {
-            errorMessage = "Error loading rules: \(error.localizedDescription)"
+            activeError = AppError.from(error)
             print("Error loading rules: \(error)")
         }
         isLoading = false
@@ -42,11 +42,11 @@ class InsightsViewModel: ObservableObject {
     @MainActor
     func fetchVenues() async {
         isLoading = true
-        errorMessage = nil
+        activeError = nil
         do {
             self.venues = try await SupabaseManager.shared.fetchVenues()
         } catch {
-            errorMessage = "Error loading venues: \(error.localizedDescription)"
+            activeError = AppError.from(error)
             print("Error loading venues: \(error)")
         }
         isLoading = false
@@ -55,7 +55,7 @@ class InsightsViewModel: ObservableObject {
     @MainActor
     func fetchChallengesData() async {
         isLoading = true
-        errorMessage = nil
+        activeError = nil
         
         do {
             // Fetch categories
@@ -73,9 +73,9 @@ class InsightsViewModel: ObservableObject {
             self.categoryData = newData
             
             // Fetch global leaderboard
-            self.leaderboard = try await SupabaseManager.shared.fetchGlobalLeaderboard()
+            self.leaderboard = try await SupabaseManager.shared.fetchGlobalLeaderboard(limit: 5)
         } catch {
-            errorMessage = "Failed to load challenges: \(error.localizedDescription)"
+            activeError = AppError.from(error)
             print("Error loading challenges: \(error)")
         }
         

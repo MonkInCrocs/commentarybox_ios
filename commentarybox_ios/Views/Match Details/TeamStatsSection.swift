@@ -2,7 +2,7 @@ import SwiftUI
 
 struct TeamStatsSection: View {
     let teamName: String
-    let teamId: UUID
+    let teamId: Int
     let data: DetailedMatchData
     
     var body: some View {

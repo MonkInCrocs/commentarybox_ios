@@ -14,9 +14,9 @@ import PostgREST
 struct UserProfile: Codable, Equatable {
     let id: UUID
     var full_name: String?
-    var national_team_id: UUID?
-    var ipl_team_id: UUID?
-    var fav_player_id: UUID?
+    var national_team_id: Int?
+    var ipl_team_id: Int?
+    var fav_player_id: Int?
     var mini_challenge_score: Int?
     
     enum CodingKeys: String, CodingKey {
@@ -101,7 +101,7 @@ final class SupabaseManager: ObservableObject {
         return response.value
     }
 
-    func fetchPlayer(id: UUID) async throws -> Player? {
+    func fetchPlayer(id: Int) async throws -> Player? {
         let response: PostgrestResponse<[Player]> = try await client
             .from("players")
             .select()
@@ -111,24 +111,25 @@ final class SupabaseManager: ObservableObject {
     }
 
     func fetchTeams(type: String? = nil) async throws -> [Team] {
-        var query = client.from("teams").select()
-        if let type = type {
-            query = query.eq("team_type", value: type)
-        }
-        let response: PostgrestResponse<[Team]> = try await query.execute()
+        let tableName = (type?.lowercased() == "ipl") ? "IPL_teams" : "teams"
+        let response: PostgrestResponse<[Team]> = try await client
+            .from(tableName)
+            .select()
+            .execute()
         return response.value
     }
 
-    func fetchTeam(id: UUID) async throws -> Team? {
+    func fetchTeam(id: Int, isIpl: Bool = false) async throws -> Team? {
+        let tableName = isIpl ? "IPL_teams" : "teams"
         let response: PostgrestResponse<[Team]> = try await client
-            .from("teams")
+            .from(tableName)
             .select()
             .eq("id", value: id)
             .execute()
         return response.value.first
     }
 
-    func fetchNationalTeamDetail(id: UUID) async throws -> NationalTeamDetail? {
+    func fetchNationalTeamDetail(id: Int) async throws -> NationalTeamDetail? {
         let response: PostgrestResponse<[NationalTeamDetail]> = try await client
             .from("national_team_details")
             .select()
@@ -137,7 +138,7 @@ final class SupabaseManager: ObservableObject {
         return response.value.first
     }
 
-    func fetchIplTeamDetail(id: UUID) async throws -> IPLTeamDetail? {
+    func fetchIplTeamDetail(id: Int) async throws -> IPLTeamDetail? {
         let response: PostgrestResponse<[IPLTeamDetail]> = try await client
             .from("ipl_team_details")
             .select()
@@ -146,10 +147,10 @@ final class SupabaseManager: ObservableObject {
         return response.value.first
     }
 
-    func fetchPlayers(for teamId: UUID? = nil) async throws -> [Player] {
+    func fetchPlayers(for teamId: Int? = nil) async throws -> [Player] {
         var query = client.from("players").select()
         if let teamId = teamId {
-            query = query.or("national_team_id.eq.\(teamId.uuidString),ipl_team_id.eq.\(teamId.uuidString)")
+            query = query.or("national_team_id.eq.\(teamId),ipl_team_id.eq.\(teamId)")
         }
         let response: PostgrestResponse<[Player]> = try await query.execute()
         
@@ -196,103 +197,30 @@ final class SupabaseManager: ObservableObject {
 
     // MARK: - Match Fetching
 
-    func fetchLiveMatches() async throws -> [(MatchInfo, DBLiveMatch)] {
-        // 1. Try Join (Primary method)
-        do {
-            let response: PostgrestResponse<[LiveMatchWithInfo]> = try await client
-                .from("live_matches")
-                .select("*, match_info(*)")
-                .execute()
-            
-            let joinResult = response.value.compactMap { join -> (MatchInfo, DBLiveMatch)? in
-                if let info = join.matchInfo?.items.first {
-                    return (info, join.liveMatch)
-                }
-                return nil
-            }
-            
-            if !joinResult.isEmpty {
-                return joinResult
-            }
-        } catch {
-            print("⚠️ [Supabase] Live matches join fetch/decode issue: \(error)")
-        }
-        
-        // 2. Fallback: Fetch separately
-        do {
-            let liveData: PostgrestResponse<[DBLiveMatch]> = try await client
-                .from("live_matches")
-                .select()
-                .execute()
-                
-            var fallbackResult: [(MatchInfo, DBLiveMatch)] = []
-            for live in liveData.value {
-                guard let matchId = live.matchId else { continue }
-                let infoResponse: PostgrestResponse<[MatchInfo]> = try await client
-                    .from("match_info")
-                    .select()
-                    .eq("id", value: matchId)
-                    .execute()
-                
-                if let info = infoResponse.value.first {
-                    fallbackResult.append((info, live))
-                }
-            }
-            return fallbackResult
-        } catch {
-            print("❌ [Supabase] Live matches fallback fetch failed: \(error)")
-            throw error
-        }
-    }
-
-    func fetchUpcomingMatches() async throws -> [(MatchInfo, DBUpcomingMatch)] {
-        print("🔍 [DEBUG] Fetching upcoming matches...")
-        // 1. Fetch matches with explicit schedule entries
-        let response: PostgrestResponse<[UpcomingMatchWithInfo]> = try await client
-            .from("upcoming_matches")
-            .select("*, match_info(*)")
-            .execute()
-        
-        if let first = response.value.first {
-             print("🔍 [DEBUG] Upcoming Join match_info items: \(first.matchInfo?.items.count ?? 0)")
-        }
-        
-        let explicitUpcoming = response.value.compactMap { join -> (MatchInfo, DBUpcomingMatch)? in
-            guard let info = join.matchInfo?.items.first else { return nil }
-            return (info, join.upcomingMatch)
-        }
-        
-        // Second, fetch ALL matches from match_info that are in the future
-        // to handle matches added purely to match_info
-        let nowString = PostgresDateFormatter.full.string(from: Date())
-        let infoResponse: PostgrestResponse<[MatchInfo]> = try await client
-            .from("match_info")
+    func fetchLiveMatches() async throws -> [DBLiveMatch] {
+        let response: PostgrestResponse<[DBLiveMatch]> = try await client
+            .from("live_matches")
             .select()
-            .gt("start_time", value: nowString)
             .execute()
-            
-        var consolidated = explicitUpcoming
-        let explicitIds = Set(explicitUpcoming.map { $0.0.id })
-        
-        for info in infoResponse.value {
-            if !explicitIds.contains(info.id) {
-                consolidated.append((info, DBUpcomingMatch(id: info.id, dateString: info.startTimeString)))
-            }
-        }
-        
-        return consolidated.sorted { ($0.0.startTime ?? Date.distantFuture) < ($1.0.startTime ?? Date.distantFuture) }
+        return response.value
     }
 
-    func fetchPreviousMatches() async throws -> [(MatchInfo, PreviousMatch)] {
-        let response: PostgrestResponse<[PreviousMatchWithInfo]> = try await client
-            .from("previous_matches")
-            .select("*, match_info(*)")
+    func fetchUpcomingMatches() async throws -> [DBUpcomingMatch] {
+        let response: PostgrestResponse<[DBUpcomingMatch]> = try await client
+            .from("upcoming_matches")
+            .select()
+            .order("start_time", ascending: true)
             .execute()
-            
-        return response.value.compactMap { join in
-            guard let info = join.matchInfo?.items.first else { return nil }
-            return (info, join.previousMatch)
-        }
+        return response.value
+    }
+
+    func fetchPreviousMatches() async throws -> [PreviousMatch] {
+        let response: PostgrestResponse<[PreviousMatch]> = try await client
+            .from("previous_matches")
+            .select("*, venues:venues(name), toss_won:teams!tosswon_id(name)")
+            .order("archived_at", ascending: false)
+            .execute()
+        return response.value
     }
 
 
@@ -336,7 +264,7 @@ final class SupabaseManager: ObservableObject {
 
     // MARK: - User & Favorites
 
-    func fetchFavorites(type: String) async throws -> [UUID] {
+    func fetchFavorites(type: String) async throws -> [Int] {
         guard let userId = client.auth.currentSession?.user.id else { return [] }
         
         let response: PostgrestResponse<[AnyCodable]> = try await client
@@ -346,9 +274,9 @@ final class SupabaseManager: ObservableObject {
             .eq("type", value: type)
             .execute()
         
-        return response.value.compactMap { dict -> UUID? in
-            if let val = dict.value as? [String: Any], let refIdStr = val["ref_id"] as? String {
-                return UUID(uuidString: refIdStr)
+        return response.value.compactMap { dict -> Int? in
+            if let val = dict.value as? [String: Any], let refId = val["ref_id"] as? Int {
+                return refId
             }
             return nil
         }
@@ -356,7 +284,7 @@ final class SupabaseManager: ObservableObject {
 
     // MARK: - Player Career Fetching
 
-    func fetchPlayerCareer(for playerId: UUID) async throws -> [PlayerCareer] {
+    func fetchPlayerCareer(for playerId: Int) async throws -> [PlayerCareer] {
         print("🔍 [Supabase] Fetching career for player: \(playerId)")
         let response: PostgrestResponse<[PlayerCareer]> = try await client
             .from("player_career")
@@ -373,84 +301,121 @@ final class SupabaseManager: ObservableObject {
 
     // MARK: - Detailed Match Fetching
 
-    func fetchDetailedMatchData(matchId: UUID, isLive: Bool) async throws -> DetailedMatchData {
+    func fetchDetailedMatchData(matchId: Int, isLive: Bool) async throws -> DetailedMatchData {
         let prefix = isLive ? "live" : "previous"
-        let matchesTable = isLive ? "live_matches" : "previous_matches"
         
-        // 1. Fetch Match Info
-        let infoResponse: PostgrestResponse<[MatchInfo]> = try await client
-            .from("match_info")
-            .select()
-            .eq("id", value: matchId)
-            .execute()
+        // 1. Fetch Match Record
+        if isLive {
+            let response: PostgrestResponse<[DBLiveMatch]> = try await client
+                .from("live_matches")
+                .select()
+                .eq("match_id", value: matchId)
+                .execute()
             
-        guard let info = infoResponse.value.first else {
-            throw NSError(domain: "SupabaseManager", code: 404, userInfo: [NSLocalizedDescriptionKey: "Match not found"])
-        }
-        
-        // 2. Resolve the correct ID for detail tables
-        // Detail tables reference 'previous_matches.id' or 'live_matches.id', NOT 'match_info.id'
-        let idLookupResponse: PostgrestResponse<[AnyCodable]> = try await client
-            .from(matchesTable)
-            .select("id")
-            .eq("match_id", value: matchId)
-            .execute()
+            guard let match = response.value.first else {
+                throw NSError(domain: "SupabaseManager", code: 404, userInfo: [NSLocalizedDescriptionKey: "Match not found"])
+            }
             
-        guard let lookupResult = idLookupResponse.value.first,
-              let lookupDict = lookupResult.value as? [String: Any],
-              let specificMatchIdStr = lookupDict["id"] as? String,
-              let specificMatchId = UUID(uuidString: specificMatchIdStr) else {
-            // Fallback or error if sub-record missing
-             print("Warning: Could not find \(matchesTable) record for match \(matchId)")
-             return DetailedMatchData(
-                 info: info,
-                 batting: [], bowling: [], wickets: [], powerplays: [], partnerships: []
-             )
+            // Fetch stats using matchId
+            let batting = try await fetchBattingStats(prefix: prefix, matchId: matchId)
+            let bowling = try await fetchBowlingStats(prefix: prefix, matchId: matchId)
+            let wickets = try await fetchWicketStats(prefix: prefix, matchId: matchId)
+            let powerplays = try await fetchPowerplayStats(prefix: prefix, matchId: matchId)
+            let partnerships = try await fetchPartnershipStats(prefix: prefix, matchId: matchId)
+            
+            return DetailedMatchData(
+                matchId: match.matchId,
+                matchType: match.matchType,
+                team1Id: match.team1Id,
+                team2Id: match.team2Id,
+                venue: nil, // Live match venue is Int, we might need a lookup if needed by UI
+                startTime: match.startTime,
+                status: match.status,
+                batting: batting,
+                bowling: bowling,
+                wickets: wickets,
+                powerplays: powerplays,
+                partnerships: partnerships
+            )
+            
+        } else {
+            let response: PostgrestResponse<[PreviousMatch]> = try await client
+                .from("previous_matches")
+                .select("*, venues:venues(name), toss_won:teams!tosswon_id(name)")
+                .eq("match_id", value: matchId)
+                .execute()
+            
+            guard let match = response.value.first else {
+                throw NSError(domain: "SupabaseManager", code: 404, userInfo: [NSLocalizedDescriptionKey: "Match not found"])
+            }
+            
+            // Fetch stats using matchId
+            let batting = try await fetchBattingStats(prefix: prefix, matchId: matchId)
+            let bowling = try await fetchBowlingStats(prefix: prefix, matchId: matchId)
+            let wickets = try await fetchWicketStats(prefix: prefix, matchId: matchId)
+            let powerplays = try await fetchPowerplayStats(prefix: prefix, matchId: matchId)
+            let partnerships = try await fetchPartnershipStats(prefix: prefix, matchId: matchId)
+            
+            return DetailedMatchData(
+                matchId: match.matchId,
+                matchType: match.matchType,
+                team1Id: match.team1Id,
+                team2Id: match.team2Id,
+                venue: match.venueName,
+                startTime: match.startTime,
+                status: match.status,
+                batting: batting,
+                bowling: bowling,
+                wickets: wickets,
+                powerplays: powerplays,
+                partnerships: partnerships
+            )
         }
-        
-        // 3. Fetch Batting
-        let battingResponse: PostgrestResponse<[BattingStat]> = try await client
+    }
+
+    private func fetchBattingStats(prefix: String, matchId: Int) async throws -> [BattingStat] {
+        let response: PostgrestResponse<[BattingStat]> = try await client
             .from("\(prefix)_batting")
             .select("*, players(*)")
-            .eq("match_id", value: specificMatchId)
+            .eq("match_id", value: matchId)
             .execute()
-        
-        // 4. Fetch Bowling
-        let bowlingResponse: PostgrestResponse<[BowlingStat]> = try await client
+        return response.value
+    }
+
+    private func fetchBowlingStats(prefix: String, matchId: Int) async throws -> [BowlingStat] {
+        let response: PostgrestResponse<[BowlingStat]> = try await client
             .from("\(prefix)_bowling")
             .select("*, players(*)")
-            .eq("match_id", value: specificMatchId)
+            .eq("match_id", value: matchId)
             .execute()
-        
-        // 5. Fetch Wickets
-        let wicketsResponse: PostgrestResponse<[Wicket]> = try await client
+        return response.value
+    }
+
+    private func fetchWicketStats(prefix: String, matchId: Int) async throws -> [Wicket] {
+        let response: PostgrestResponse<[Wicket]> = try await client
             .from("\(prefix)_wickets")
             .select("*, players(*)")
-            .eq("match_id", value: specificMatchId)
+            .eq("match_id", value: matchId)
             .execute()
-        
-        // 6. Fetch Powerplays
-        let powerplaysResponse: PostgrestResponse<[Powerplay]> = try await client
+        return response.value
+    }
+
+    private func fetchPowerplayStats(prefix: String, matchId: Int) async throws -> [Powerplay] {
+        let response: PostgrestResponse<[Powerplay]> = try await client
             .from("\(prefix)_powerplays")
             .select()
-            .eq("match_id", value: specificMatchId)
+            .eq("match_id", value: matchId)
             .execute()
-            
-        // 7. Fetch Partnerships
-        let partnershipsResponse: PostgrestResponse<[Partnership]> = try await client
+        return response.value
+    }
+
+    private func fetchPartnershipStats(prefix: String, matchId: Int) async throws -> [Partnership] {
+        let response: PostgrestResponse<[Partnership]> = try await client
             .from("\(prefix)_partnerships")
             .select("*, player1:players!player1_id(*), player2:players!player2_id(*)")
-            .eq("match_id", value: specificMatchId)
+            .eq("match_id", value: matchId)
             .execute()
-
-        return DetailedMatchData(
-            info: info,
-            batting: battingResponse.value,
-            bowling: bowlingResponse.value,
-            wickets: wicketsResponse.value,
-            powerplays: powerplaysResponse.value,
-            partnerships: partnershipsResponse.value
-        )
+        return response.value
     }
     
     // MARK: - Mini Challenges
@@ -584,12 +549,12 @@ final class SupabaseManager: ObservableObject {
         return entries
     }
     
-    func fetchGlobalLeaderboard(limit: Int = 10) async throws -> [LeaderboardEntry] {
+    func fetchGlobalLeaderboard(limit: Int = 5) async throws -> [LeaderboardEntry] {
         // Fetch top users by total mini_challenge_score
         let response: PostgrestResponse<[UserProfile]> = try await client
             .from("users")
             .select()
-            .not("full_name", operator: .is, value: "null")
+            .gt("mini_challenge_score", value: 0)
             .order("mini_challenge_score", ascending: false)
             .limit(limit)
             .execute()

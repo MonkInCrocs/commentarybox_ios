@@ -7,9 +7,9 @@ struct ProfileView: View {
     @StateObject private var supabase = SupabaseManager.shared
 
     @State private var fullName: String = ""
-    @State private var selectedNationalTeamId: UUID?
-    @State private var selectedIplTeamId: UUID?
-    @State private var selectedPlayerId: UUID?
+    @State private var selectedNationalTeamId: Int?
+    @State private var selectedIplTeamId: Int?
+    @State private var selectedPlayerId: Int?
     
     @State private var nationalTeams: [Team] = []
     @State private var iplTeams: [Team] = []
@@ -18,7 +18,9 @@ struct ProfileView: View {
     @FocusState private var isFocused: Bool
     @State private var showSuccessAlert: Bool = false
     @State private var showDeleteAlert: Bool = false
+    @State private var showErrorAlert: Bool = false
     @State private var isLoading: Bool = false
+    @State private var errorMessage: String? = nil
 
     var body: some View {
         ScrollView {
@@ -172,6 +174,11 @@ struct ProfileView: View {
         } message: {
             Text("Your profile has been updated.")
         }
+        .alert("Error", isPresented: $showErrorAlert) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(errorMessage ?? "Something went wrong. Please try again.")
+        }
         .alert("Delete Account?", isPresented: $showDeleteAlert) {
             Button("Keep Account", role: .cancel) { }
             Button("Delete Forever", role: .destructive) {
@@ -190,7 +197,7 @@ struct ProfileView: View {
     }
     
     @ViewBuilder
-    private func selectionField<T: Identifiable>(title: String, selection: Binding<UUID?>, options: [T], nameMapper: @escaping (T) -> String) -> some View where T.ID == UUID {
+    private func selectionField<T: Identifiable>(title: String, selection: Binding<Int?>, options: [T], nameMapper: @escaping (T) -> String) -> some View where T.ID == Int {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.appCaption(size: 12).bold())
@@ -256,12 +263,15 @@ struct ProfileView: View {
                     full_name: fullName,
                     national_team_id: selectedNationalTeamId,
                     ipl_team_id: selectedIplTeamId,
-                    fav_player_id: selectedPlayerId
+                    fav_player_id: selectedPlayerId,
+                    mini_challenge_score: supabase.userProfile?.mini_challenge_score
                 )
                 
                 try await supabase.updateUserProfile(profile)
                 showSuccessAlert = true
             } catch {
+                errorMessage = AppError.from(error).errorDescription
+                showErrorAlert = true
                 print("Error saving profile:", error.localizedDescription)
             }
             isLoading = false
