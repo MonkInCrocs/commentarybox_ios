@@ -136,37 +136,44 @@ struct VenueCard: View {
         VStack(alignment: .leading, spacing: 0) {
             // Image Section
             ZStack {
-                if let urlString = venue.imageUrl, let url = URL(string: urlString) {
-                    AsyncImage(url: url) { image in
-                        image.resizable()
-                            .aspectRatio(contentMode: .fill)
-                    } placeholder: {
-                        ProgressView()
+                if let urlString = venue.image, let url = URL(string: urlString) {
+                    AsyncImage(url: url) { phase in
+                        switch phase {
+                        case .empty:
+                            ProgressView()
+                                .frame(height: 250)
+                                .frame(maxWidth: .infinity)
+                        case .success(let image):
+                            image.resizable()
+                                .aspectRatio(contentMode: .fill)
+                                .frame(height: 250)
+                                .frame(maxWidth: .infinity)
+                        case .failure:
+                            defaultStadiumView
+                        @unknown default:
+                            EmptyView()
+                        }
                     }
                 } else {
-                    Color.randomSVGGradient()
-                        .mask(
-                            Image("Stadium")
-                                .resizable()
-                                .scaledToFit()
-                                .padding(55)
-                        )
+                    defaultStadiumView
                 }
             }
-            .frame(height: 250)
-            .frame(maxWidth: .infinity)
+            .frame(width: 350, height: 250)
             .clipped()
-            
             // Content Section
             VStack(alignment: .leading, spacing: 12) {
                 Text(venue.name ?? "Unknown Venue")
                     .font(.appTitle(size: 22))
                     .foregroundColor(.adaptiveText)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 
                 HStack {
                     Text("\(venue.city ?? "N/A") • \(venue.country ?? "N/A")")
                         .font(.appBody(size: 15))
                         .foregroundColor(.secondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 
                 if let capacity = venue.capacity {
@@ -184,14 +191,29 @@ struct VenueCard: View {
                 }
             }
             .padding(24)
+            .frame(width: 350, alignment: .leading)
+            
+            Spacer(minLength: 0)
         }
+        .frame(width: 350, height: 480)
         .background(Color.adaptiveCardBackground)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
                 .stroke(Color.cardStroke, lineWidth: 1)
         )
-        .frame(width: 350)
+    }
+
+    private var defaultStadiumView: some View {
+        Color.randomSVGGradient()
+            .mask(
+                Image("Stadium")
+                    .resizable()
+                    .scaledToFit()
+                    .padding(55)
+            )
+            .frame(height: 250)
+            .frame(maxWidth: .infinity)
     }
 }
 

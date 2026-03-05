@@ -29,7 +29,7 @@ struct TeamRankingListView: View {
                                 .frame(width: 75)
                         }
 
-                        Text(team.name)
+                        Text(team.teamCode ?? team.name)
                             .font(.appHeadline(size: 17))
                     } else {
                         Text("Unknown Team")

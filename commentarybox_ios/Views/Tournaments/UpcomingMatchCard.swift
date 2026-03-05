@@ -86,7 +86,7 @@ struct UpcomingMatchCard: View {
                 size: 100
             )
             
-            Text(team.name)
+            Text(team.shortName)
                 .font(.appHeadline(size: 16))
                 .multilineTextAlignment(alignment == .center ? .center : (alignment == .leading ? .leading : .trailing))
         }

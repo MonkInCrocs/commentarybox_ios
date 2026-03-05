@@ -6,59 +6,81 @@ struct Commentary_BoxLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: MatchLiveActivityAttributes.self) { context in
              // Lock screen/banner UI - Increased spacing for "vs" visibility
-            VStack(spacing: 0) {
-                HStack(alignment: .center, spacing: 8) {  // Added spacing
-                    // Left Team (Home)
-                    TeamView(team: context.state.teams.home)
-                        .frame(maxWidth: .infinity)
-                    
-                    // Center Score - More vertical space
-                    VStack(spacing: 6) {  // Increased from 4
-                        HStack(alignment: .center, spacing: 12) {  // Increased from 6
-                            ScoreView(
-                                scores: context.state.scores,
-                                teamId: context.state.teams.home.id
-                            )
-                            .frame(minWidth: 50)
-                            
-                            Text("vs")
-                                .font(.system(size: 16, weight: .black)) // Thicker weight
-                                .foregroundStyle(.white)
-                                .shadow(color: .black.opacity(0.8), radius: 1, x: 0, y: 1) // Added shadow for contrast
-                            
-                            ScoreView(
-                                scores: context.state.scores,
-                                teamId: context.state.teams.away.id
-                            )
-                            .frame(minWidth: 50)
-                        }
+            LockScreenWrapper {
+                VStack(spacing: 0) {
+                    HStack(alignment: .center, spacing: 8) {  // Added spacing
+                        // Left Team (Home)
+                        TeamView(team: context.state.teams.home)
+                            .frame(maxWidth: .infinity)
                         
-                        Text(context.state.note ?? context.state.status.rawValue)
-                            .font(.caption2)
-                            .foregroundStyle(.yellow)
-                        
-                        HStack(spacing: 8) {
-                            Text("Inning \(context.state.currentInnings)")
-                                .font(.caption2.bold())
+                        // Center Score - More vertical space
+                        VStack(spacing: 6) {  // Increased from 4
+                            HStack(alignment: .center, spacing: 12) {  // Increased from 6
+                                ScoreView(
+                                    scores: context.state.scores,
+                                    teamId: context.state.teams.home.id
+                                )
+                                .frame(minWidth: 50)
+                                
+                                Text("vs")
+                                    .font(.system(size: 16, weight: .black)) // Thicker weight
+                                    .foregroundStyle(.white)
+                                    .shadow(color: .black.opacity(0.8), radius: 1, x: 0, y: 1) // Added shadow for contrast
+                                
+                                ScoreView(
+                                    scores: context.state.scores,
+                                    teamId: context.state.teams.away.id
+                                )
+                                .frame(minWidth: 50)
+                            }
                             
-                            if context.state.currentInnings == 2, let target = context.state.target {
-                                Text("|").foregroundStyle(.secondary)
-                                let runsNeeded = max(0, target.runs - getBattingTeamScoreResult(context: context).score)
-                                let ballsRemaining = getBallsRemaining(context: context)
-                                Text("Need \(runsNeeded) in \(ballsRemaining)")
+                            Text(context.state.note ?? context.state.status.rawValue)
+                                .font(.caption2)
+                                .foregroundStyle(.yellow)
+                            
+                            HStack(spacing: 8) {
+                                Text("Inning \(context.state.currentInnings)")
                                     .font(.caption2.bold())
-                                    .foregroundStyle(.yellow)
+                                
+                                if context.state.currentInnings == 2, let target = context.state.target {
+                                    Text("|").foregroundStyle(.secondary)
+                                    let runsNeeded = max(0, target.runs - getBattingTeamScoreResult(context: context).score)
+                                    let ballsRemaining = getBallsRemaining(context: context)
+                                    Text("Need \(runsNeeded) in \(ballsRemaining)")
+                                        .font(.caption2.bold())
+                                        .foregroundStyle(.yellow)
+                                }
                             }
                         }
-                    }
-                    .frame(maxWidth: .infinity)
-                    
-                    // Right Team (Away)
-                    TeamView(team: context.state.teams.away)
                         .frame(maxWidth: .infinity)
+                        
+                        // Right Team (Away)
+                        TeamView(team: context.state.teams.away)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .padding(.vertical, 12)  // Slightly increased
+                    .padding(.horizontal, 8)
                 }
-                .padding(.vertical, 12)  // Slightly increased
-                .padding(.horizontal, 8)
+            } smallContent: {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        TeamFlagImage(flagUrl: context.state.teams.home.flag, teamCode: context.state.teams.home.code)
+                            .frame(width: 32, height: 22)
+                        Spacer(minLength: 8)
+                        Text(getScore(scores: context.state.scores, teamId: context.state.teams.home.id))
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(.white)
+                    }
+                    HStack {
+                        TeamFlagImage(flagUrl: context.state.teams.away.flag, teamCode: context.state.teams.away.code)
+                            .frame(width: 32, height: 22)
+                        Spacer(minLength: 8)
+                        Text(getScore(scores: context.state.scores, teamId: context.state.teams.away.id))
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(.white)
+                    }
+                }
+                .padding()
             }
             .containerBackground(for: .widget) {
                 Color.black  // iOS 18+ tinting support
@@ -159,6 +181,7 @@ struct Commentary_BoxLiveActivity: Widget {
             .keylineTint(.red)
             .widgetURL(URL(string: "commentarybox://match/\(context.state.matchId)"))
         }
+        .supplementalActivityFamilies([.small])
     }
     
     // MARK: - Helpers
@@ -392,5 +415,23 @@ extension MatchLiveActivityAttributes {
             tossWonTeamId: 1,
             elected: "batting"
         )
+    }
+}
+
+struct LockScreenWrapper<MediumContent: View, SmallContent: View>: View {
+    @Environment(\.activityFamily) var family
+    @ViewBuilder let mediumContent: () -> MediumContent
+    @ViewBuilder let smallContent: () -> SmallContent
+    
+    var body: some View {
+        if #available(iOS 17.0, watchOS 10.0, macOS 14.0, *) {
+            if family == .small {
+                smallContent()
+            } else {
+                mediumContent()
+            }
+        } else {
+            mediumContent()
+        }
     }
 }

@@ -90,7 +90,7 @@ struct TeamGridCard: View {
                 size: 90
             )
             
-            Text(team.name)
+            Text(team.teamCode ?? team.name)
                 .font(.headline)
                 .foregroundColor(.adaptiveText)
                 .multilineTextAlignment(.center)

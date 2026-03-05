@@ -24,7 +24,6 @@ struct ChallengeCategoryView: View {
     @State private var feedbackIsCorrect = false
     
     @State private var isQuizCompleted = false
-    @StateObject private var adLoader = InterstitialAdLoader()
     
     var body: some View {
         ZStack {
@@ -90,7 +89,7 @@ struct ChallengeCategoryView: View {
         .navigationTitle(category)
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            adLoader.loadAd()
+            InterstitialAdLoader.shared.loadAd()
             await fetchQuestions()
         }
         .onDisappear {
@@ -174,7 +173,7 @@ struct ChallengeCategoryView: View {
                 }
                 
                 Button {
-                    adLoader.showAd()
+                    InterstitialAdLoader.shared.showAd()
                     dismiss()
                 } label: {
                     Text("Done")

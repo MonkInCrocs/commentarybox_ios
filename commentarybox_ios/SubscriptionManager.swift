@@ -9,6 +9,9 @@ class SubscriptionManager: NSObject, ObservableObject {
     
     override init() {
         super.init()
+    }
+    
+    func setup() {
         // Initial check
         checkSubscriptionStatus()
         
@@ -17,6 +20,11 @@ class SubscriptionManager: NSObject, ObservableObject {
     }
     
     func checkSubscriptionStatus() {
+        guard Purchases.isConfigured else {
+            print("⚠️ [SubscriptionManager] Purchases not configured yet. Skipping status check.")
+            return
+        }
+        
         Purchases.shared.getCustomerInfo { [weak self] (customerInfo, error) in
             self?.updatePremiumStatus(with: customerInfo)
         }
@@ -26,10 +34,21 @@ class SubscriptionManager: NSObject, ObservableObject {
         DispatchQueue.main.async {
             // Check if the "premium" entitlement is active
             if let customerInfo = customerInfo {
-                self.isPremium = customerInfo.entitlements.all["premium"]?.isActive == true
+                let newStatus = customerInfo.entitlements.all["premium"]?.isActive == true
+                if newStatus != self.isPremium {
+                    self.isPremium = newStatus
+                    Task {
+                        await SupabaseManager.shared.updatePremiumStatus(isPremium: newStatus)
+                    }
+                }
                 print("Subscription status updated: isPremium = \(self.isPremium)")
             } else {
-                self.isPremium = false
+                if self.isPremium {
+                    self.isPremium = false
+                    Task {
+                        await SupabaseManager.shared.updatePremiumStatus(isPremium: false)
+                    }
+                }
             }
         }
     }

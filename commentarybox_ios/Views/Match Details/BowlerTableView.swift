@@ -68,7 +68,7 @@ struct BowlerTableView: View {
 }
 #Preview {
     BowlerTableView(bowlers: [
-        BowlingStat(id: UUID(), matchId: 1, teamId: 1, playerId: 1, overs: 10.0, maidens: 1, runs: 45, wickets: 2, nb: 0, wd: 2, eco: 4.5, player: .dummy),
-        BowlingStat(id: UUID(), matchId: 1, teamId: 1, playerId: 2, overs: 8.0, maidens: 0, runs: 50, wickets: 1, nb: 1, wd: 3, eco: 6.25, player: .dummy)
+        BowlingStat(id: 1, matchId: 1, teamId: 1, playerId: 1, overs: 10.0, maidens: 1, runs: 45, wickets: 2, nb: 0, wd: 2, eco: 4.5, player: .dummy),
+        BowlingStat(id: 2, matchId: 1, teamId: 1, playerId: 2, overs: 8.0, maidens: 0, runs: 50, wickets: 1, nb: 1, wd: 3, eco: 6.25, player: .dummy)
     ])
 }

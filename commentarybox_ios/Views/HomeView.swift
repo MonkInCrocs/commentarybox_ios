@@ -7,6 +7,7 @@ struct HomeView: View {
     @StateObject private var viewModel = HomeViewModel()
     @State private var displayPaywall = false
     @EnvironmentObject var subscriptionManager: SubscriptionManager
+    @Environment(\.scenePhase) var scenePhase
     
     var body: some View {
         ScrollView {
@@ -69,6 +70,7 @@ struct HomeView: View {
                                 .font(.appBodyBold(size: 15))
                                 .foregroundStyle(.appAccent)
                         }
+                        .accessibilityLabel("See all upcoming matches")
                     }
                     .padding(.horizontal)
                     
@@ -103,44 +105,73 @@ struct HomeView: View {
                                     Text("Enable Live Activity")
                                         .font(.appHeadline(size: 20))
 
-                                    Toggle("", isOn: $isEnabled)
+                                    Toggle("", isOn: Binding(
+                                        get: { isEnabled },
+                                        set: { newValue in
+                                            if newValue && !subscriptionManager.isPremium {
+                                                displayPaywall = true
+                                            } else {
+                                                isEnabled = newValue
+                                            }
+                                        }
+                                    ))
 
                                 }
                                 .padding(.horizontal)
+                                .accessibilityElement(children: .combine)
+                                .accessibilityLabel("Enable or disable Live Activity")
                             )
                             .padding(.horizontal)
                 
                 AdBannerView()
                     .frame(height: 50)
                     .padding(.vertical, 8)
-                
+
                 HStack(spacing: 16){
-                    HomePageButtonComponent(
-                        title: "Compare",
-                        assetName: "Compare",
-                        destination: ComparisonView()
-                    )
-                    
                     HomePageButtonComponent(
                         title: "Insights",
                         assetName: "unique",
                         destination: InsightsView()
                     )
-                }.padding(.horizontal)
-                
-                HStack(spacing: 16){
+                    .accessibilityLabel("Cricket Insights")
+                    
                     HomePageButtonComponent(
                         title: "Mini Challenges",
                         assetName: "mini challenges",
                         destination: MiniChallengesView()
                     )
-                    
+                    .accessibilityLabel("Cricket Quizzes and Mini Challenges")
+                }.padding(.horizontal)
+                
+                HStack(spacing: 16) {
                     HomePageButtonComponent(
                         title: "Teams",
                         assetName: "Team",
                         destination: TeamsSelectionView()
                     )
+                    .accessibilityLabel("Select and view team details")
+                    
+                    // Empty spacer to maintain grid layout
+                    Color.clear
+                        .frame(maxWidth: .infinity)
+                }
+                .padding(.horizontal)
+                
+                /*
+                HStack(spacing: 16){
+                    HomePageButtonComponent(
+                        title: "Teams",
+                        assetName: "Team",
+                        destination: TeamListView(teamType: "national")
+                    )
+                    
+                    HomePageButtonComponent(
+                        title: "Tournament",
+                        assetName: "trofy",
+                        destination: TournamentView()
+                    )
                 }.padding(.horizontal)
+                */
                 
                 }
             }
@@ -154,16 +185,22 @@ struct HomeView: View {
                 }
             }
         }
+        .onChange(of: scenePhase) { oldPhase, newPhase in
+            if newPhase == .active {
+                print("🔄 App became active, refreshing home data...")
+                Task {
+                    await viewModel.fetchHomeData()
+                }
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                if !subscriptionManager.isPremium {
-                    Button {
-                        displayPaywall = true
-                    } label: {
-                        Text("Premium")
-                            .font(.headline)
-                            .foregroundStyle(.appAccent)
-                    }
+                Button {
+                    displayPaywall = true
+                } label: {
+                    Text("Premium")
+                        .font(.headline)
+                        .foregroundStyle(.appAccent)
                 }
             }
         }
@@ -175,6 +212,9 @@ struct HomeView: View {
         }
         .onAppear {
             self.isEnabled = LiveActivityManager.shared.isActivityEnabled
+        }
+        .onDisappear {
+            viewModel.stopObservations()
         }
     }
 }

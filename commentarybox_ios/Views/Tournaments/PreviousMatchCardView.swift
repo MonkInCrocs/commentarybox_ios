@@ -50,14 +50,19 @@ struct PreviousMatchCardView: View {
     }
     
     private func createTeamMatchInfo(for team: Team, isTeam1: Bool) -> TeamMatchInfo {
-        let score = isTeam1 ? (previousMatch.team1Runs != nil ? "\(previousMatch.team1Runs!)" : "Score TBD") : (previousMatch.team2Runs != nil ? "\(previousMatch.team2Runs!)" : "Score TBD")
+        let runs = isTeam1 ? previousMatch.team1Runs : previousMatch.team2Runs
+        let wickets = isTeam1 ? previousMatch.team1Wickets : previousMatch.team2Wickets
+        let score = "\(runs ?? 0)/\(wickets ?? 0)"
+        
+        let overs = isTeam1 ? previousMatch.team1Overs : previousMatch.team2Overs
+        let formattedOvers = String(format: "%.1f", overs ?? 0.0)
         
         return TeamMatchInfo(
             name: team.name,
-            shortName: String(team.name.prefix(3)).uppercased(),
+            shortName: team.teamCode ?? String(team.name.prefix(3)).uppercased(),
             color: isTeam1 ? .appAccent : .red,
             score: score,
-            overs: "Overs TBD",
+            overs: formattedOvers,
             runRate: "0.0",
             logoSystemImage: "flag.fill",
             logoUrl: team.logo,
@@ -67,7 +72,7 @@ struct PreviousMatchCardView: View {
     
     private func generateResultString() -> String {
         if let winner = winnerTeam {
-            return "\(winner.name) won"
+            return "\(winner.teamCode ?? winner.name) won"
         }
         return "Result Pending"
     }

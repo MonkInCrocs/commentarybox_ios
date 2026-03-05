@@ -5,7 +5,7 @@ struct PlayerDetailFullView: View {
     
     @State private var nationalTeam: Team?
     @State private var iplTeam: Team?
-    @State private var isLoadingTeams = false
+    @State private var selectedFormat: String = "T20i"
     
     var body: some View {
         ScrollView {
@@ -77,20 +77,22 @@ struct PlayerDetailFullView: View {
                         .stroke(Color.cardStroke, lineWidth: 1)
                 )
 
-                // MARK: - Stats Card
+                // MARK: - Career Stats
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Career Stats")
-                        .font(.appHeadline(size: 20))
-
                     HStack {
-                        statItem(title: "Matches", value: "\(player.matchesPlayed ?? 0)")
+                        Text("Career Stats")
+                            .font(.appHeadline(size: 20))
                         Spacer()
-                        statItem(title: "Wickets", value: "\(player.wickets ?? 0)")
-                        Spacer()
-                        statItem(title: "Avg", value: String(format: "%.2f", player.average ?? 0.0))
-                        Spacer()
-                        statItem(title: "S/R", value: String(format: "%.2f", player.strikeRate ?? 0.0))
+                        Picker("Format", selection: $selectedFormat) {
+                            Text("T20i").tag("T20i")
+                            Text("ODI").tag("ODI")
+                            Text("T20").tag("T20")
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 180)
                     }
+
+                    formatStatsGrid(for: selectedFormat)
                 }
                 .padding()
                 .background(.ultraThinMaterial)
@@ -110,6 +112,33 @@ struct PlayerDetailFullView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await fetchTeams()
+        }
+    }
+
+    private func stats(for format: String) -> (matches: Int, runs: Int, wickets: Int, avg: Double, sr: Double, fifties: Int, hundreds: Int) {
+        switch format {
+        case "T20i":
+            return (player.t20iMatchesPlayed ?? 0, player.t20iRuns ?? 0, player.t20iWickets ?? 0,
+                    player.t20iAverage ?? 0, player.t20iStrikeRate ?? 0, player.t20iFifties ?? 0, player.t20iHundreds ?? 0)
+        case "ODI":
+            return (player.odiMatchesPlayed ?? 0, player.odiRuns ?? 0, player.odiWickets ?? 0,
+                    player.odiAverage ?? 0, player.odiStrikeRate ?? 0, player.odiFifties ?? 0, player.odiHundreds ?? 0)
+        default: // T20
+            return (player.t20MatchesPlayed ?? 0, player.t20Runs ?? 0, player.t20Wickets ?? 0,
+                    player.t20Average ?? 0, player.t20StrikeRate ?? 0, player.t20Fifties ?? 0, player.t20Hundreds ?? 0)
+        }
+    }
+
+    @ViewBuilder
+    private func formatStatsGrid(for format: String) -> some View {
+        let s = stats(for: format)
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 20) {
+            statItem(title: "Matches", value: "\(s.matches)")
+            statItem(title: "Runs", value: "\(s.runs)")
+            statItem(title: "Wickets", value: "\(s.wickets)")
+            statItem(title: "Avg", value: String(format: "%.2f", s.avg))
+            statItem(title: "S/R", value: String(format: "%.2f", s.sr))
+            statItem(title: "50s/100s", value: "\(s.fifties)/\(s.hundreds)")
         }
     }
 
@@ -133,7 +162,7 @@ struct PlayerDetailFullView: View {
                 TeamDetailView(team: team, format: nil)
             } label: {
                 HStack(spacing: 4) {
-                    Text(team.name)
+                    Text(team.teamCode ?? team.name)
                         .fontWeight(.semibold)
                     Image(systemName: "chevron.right")
                         .font(.caption2)
@@ -147,16 +176,17 @@ struct PlayerDetailFullView: View {
     private func statItem(title: String, value: String) -> some View {
         VStack(spacing: 4) {
             Text(value)
-                .font(.appNumber(size: 18))
+                .font(.appNumber(size: 20))
+                .foregroundStyle(.primary)
 
             Text(title)
                 .font(.appCaption(size: 11))
                 .foregroundStyle(.secondary)
+                .textCase(.uppercase)
         }
     }
     
     private func fetchTeams() async {
-        isLoadingTeams = true
         do {
             if let nationalId = player.nationalTeamId {
                 self.nationalTeam = try await SupabaseManager.shared.fetchTeam(id: nationalId)
@@ -167,7 +197,6 @@ struct PlayerDetailFullView: View {
         } catch {
             print("Error fetching teams: \(error)")
         }
-        isLoadingTeams = false
     }
 }
 

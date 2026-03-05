@@ -14,8 +14,6 @@ struct Commentary_BoxBundle: WidgetBundle {
         CountdownWidget()
         UpcomingMatchesWidget()
         PreviousMatchesWidget()
-        PlayerSpotlightWidget()
-        TeamSpotlightWidget()
         ICCRankingWidget()
         Commentary_BoxControl()
         Commentary_BoxLiveActivity()

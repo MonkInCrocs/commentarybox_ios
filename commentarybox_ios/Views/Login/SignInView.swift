@@ -71,37 +71,43 @@ struct SignInView: View {
                     }
                 }
                 
-                // 4. Check if user already exists in 'users' table
-                let existingUsers: [UserProfile] = try await supabase.client
+                // 4. Fetch existing profile
+                print("🔍 [SignIn] Checking for existing profile for UID: \(userId)")
+                let response: PostgrestResponse<[UserProfile]> = try await supabase.client
                     .from("users")
                     .select()
                     .eq("id", value: userId)
                     .execute()
-                    .value
                 
-                if existingUsers.isEmpty {
-                    // 5. Insert new user profile
+                let existingProfile = response.value.first
+                
+                if let profile = existingProfile {
+                    print("✅ [SignIn] Found existing profile: \(profile.full_name ?? "nil")")
+                    
+                    // Update name only if we got a new one from Apple and current is empty
+                    if !fullName.isEmpty && (profile.full_name == nil || profile.full_name?.isEmpty == true || profile.full_name == "New User") {
+                        var updatedProfile = profile
+                        updatedProfile.full_name = fullName
+                        try await supabase.updateUserProfile(updatedProfile)
+                        print("📝 [SignIn] Updated existing profile name to: \(fullName)")
+                    } else {
+                        // Just load it into state
+                        await supabase.fetchUserProfile()
+                    }
+                } else {
+                    print("🆕 [SignIn] No profile found. Creating new one.")
+                    // 5. Create new profile
                     let newUser = UserProfile(
                         id: authResult.user.id,
                         full_name: fullName.isEmpty ? "New User" : fullName,
                         national_team_id: nil,
                         ipl_team_id: nil,
-                        fav_player_id: nil
+                        fav_player_id: nil,
+                        mini_challenge_score: 0
                     )
                     
                     try await supabase.updateUserProfile(newUser)
-                    print("Successfully created new user profile.")
-                } else {
-                    // 6. Update name if we received it and it's currently empty in DB
-                    if !fullName.isEmpty && (existingUsers.first?.full_name == nil || existingUsers.first?.full_name == "") {
-                        var updatedProfile = existingUsers.first!
-                        updatedProfile.full_name = fullName
-                        try await supabase.updateUserProfile(updatedProfile)
-                        print("Updated existing user's name.")
-                    } else {
-                        // Just load the existing profile
-                        await supabase.fetchUserProfile()
-                    }
+                    print("✨ [SignIn] Successfully created new user profile.")
                 }
                 
                 isProcessing = false

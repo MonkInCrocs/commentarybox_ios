@@ -60,7 +60,7 @@ struct ICCRankingWidget: Widget {
             ICCRankingWidgetView(entry: entry)
         }
         .configurationDisplayName("ICC Rankings")
-        .description("Display top 3 ICC rankings for teams and players.")
+        .description("Display top 3 ICC team rankings.")
         .supportedFamilies([.systemMedium])
         .contentMarginsDisabled()
     }

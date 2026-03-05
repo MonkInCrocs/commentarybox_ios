@@ -61,7 +61,7 @@ struct PlayerListView: View {
             }
             .padding()
         }
-        .navigationTitle(format != nil ? "\(team.name) • \(format!.rawValue)" : team.name)
+        .navigationTitle(format != nil ? "\(team.teamCode ?? team.name) • \(format!.rawValue)" : (team.teamCode ?? team.name))
         .task {
             await fetchPlayers()
         }

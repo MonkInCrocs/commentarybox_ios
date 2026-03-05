@@ -5,9 +5,7 @@ struct FavoriteDetailView: View {
     let type: String
     @State private var favoritePlayer: Player?
     @State private var favoriteTeam: Team?
-    @State private var nationalTeamDetail: NationalTeamDetail?
     @State private var favoriteIplTeam: Team?
-    @State private var iplTeamDetail: IPLTeamDetail?
     
     @State private var isLoading = false
     @State private var activeError: Error?
@@ -176,46 +174,17 @@ struct FavoriteDetailView: View {
                     )
                     
                     VStack(spacing: 4) {
-                        Text(team.name)
+                        Text(team.teamCode ?? team.name)
                             .font(.appTitle(size: 32))
                         
                         HStack {
-                            Text((team.nationalTeam ?? false) ? "National Team" : "IPL Team")
+                            Text((team.leagueId != 1) ? "National Team" : "IPL Team")
                                 .font(.appHeadline(size: 18))
                                 .foregroundColor(.secondary)
                         }
                     }
                 }
                 .padding(.top)
-
-                // MARK: - Team Details Card
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Team Information")
-                        .font(.appHeadline(size: 20))
-                    
-                    if type == "Team", let detail = nationalTeamDetail {
-                        infoRow(title: "Coach", value: detail.currentCoach ?? "N/A")
-                        infoRow(title: "ODI World Cups", value: detail.worldCupsOdi != nil ? "\(detail.worldCupsOdi!)" : "0")
-                        infoRow(title: "T20 World Cups", value: detail.worldCupsT20 != nil ? "\(detail.worldCupsT20!)" : "0")
-                        infoRow(title: "ICC Trophies", value: detail.icctrophies != nil ? "\(detail.icctrophies!)" : "0")
-                    } else if type == "IPL", let detail = iplTeamDetail {
-                        infoRow(title: "Owner", value: detail.owner ?? "N/A")
-                        infoRow(title: "Stadium", value: detail.stadium ?? "N/A")
-                        infoRow(title: "Founded", value: detail.foundedYear != nil ? "\(detail.foundedYear!)" : "N/A")
-                        infoRow(title: "Championships", value: detail.championships != nil ? "\(detail.championships!)" : "0")
-                    } else {
-                        Text("No further details available.")
-                            .font(.appBody(size: 15))
-                            .foregroundColor(.secondary)
-                    }
-                }
-                .padding()
-                .background(.ultraThinMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(Color.cardStroke, lineWidth: 1)
-                )
 
                 // MARK: - Players Section Navigation Link
                 NavigationLink {
@@ -292,25 +261,15 @@ struct FavoriteDetailView: View {
                 }
             case "Team":
                 if let id = profile.national_team_id {
-                    async let team = supabase.fetchTeam(id: id)
-                    async let detail = supabase.fetchNationalTeamDetail(id: id)
-                    
-                    favoriteTeam = try await team
-                    nationalTeamDetail = try await detail
+                    favoriteTeam = try await supabase.fetchTeam(id: id)
                 } else {
                     favoriteTeam = nil
-                    nationalTeamDetail = nil
                 }
             case "IPL":
                 if let id = profile.ipl_team_id {
-                    async let team = supabase.fetchTeam(id: id, isIpl: true)
-                    async let detail = supabase.fetchIplTeamDetail(id: id)
-                    
-                    favoriteIplTeam = try await team
-                    iplTeamDetail = try await detail
+                    favoriteIplTeam = try await supabase.fetchTeam(id: id, isIpl: true)
                 } else {
                     favoriteIplTeam = nil
-                    iplTeamDetail = nil
                 }
             default:
                 break

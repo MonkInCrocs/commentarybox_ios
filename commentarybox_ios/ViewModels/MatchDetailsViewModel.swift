@@ -6,16 +6,29 @@ class MatchDetailsViewModel: ObservableObject {
     @Published var isLoading = true
     @Published var activeError: Error?
     
+    private var detailedObservationTask: Task<Void, Never>?
+    
     @MainActor
     func fetchMatchDetails(matchId: Int, isLive: Bool) async {
         isLoading = true
         activeError = nil
-        do {
-            matchData = try await SupabaseManager.shared.fetchDetailedMatchData(matchId: matchId, isLive: isLive)
-        } catch {
-            activeError = AppError.from(error)
-            print("Error fetching match details: \(error)")
+        
+        // Start real-time observation
+        detailedObservationTask?.cancel()
+        detailedObservationTask = Task {
+            for await data in SupabaseManager.shared.observeDetailedMatchData(matchId: matchId, isLive: isLive) {
+                self.matchData = data
+                self.isLoading = false
+            }
         }
-        isLoading = false
+    }
+    
+    func stopObservation() {
+        detailedObservationTask?.cancel()
+        detailedObservationTask = nil
+    }
+    
+    deinit {
+        detailedObservationTask?.cancel()
     }
 }

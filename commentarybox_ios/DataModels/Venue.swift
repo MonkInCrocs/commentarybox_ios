@@ -8,7 +8,7 @@ struct Venue: Codable, Identifiable {
     let famousMatches: String?
     let country: String?
     let description: String?
-    let imageUrl: String?
+    let image: String?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -18,7 +18,7 @@ struct Venue: Codable, Identifiable {
         case famousMatches = "famous_matches"
         case country
         case description
-        case imageUrl = "image_url"
+        case image = "image"
     }
 }
 
@@ -31,6 +31,6 @@ extension Venue {
         famousMatches: "2011 World Cup Final",
         country: "India",
         description: "Historic cricket stadium in Mumbai, known for hosting the 2011 World Cup Final",
-        imageUrl: nil
+        image: nil
     )
 }

@@ -135,7 +135,7 @@ struct PreviousMatchCard: View {
                     size: 70
                 )
                 
-                Text(team.name)
+                Text(team.shortName)
                     .font(.appHeadline(size: 16))
                     .multilineTextAlignment(.center)
             }

@@ -14,7 +14,7 @@ struct HomeUpcomingMatchCardWrapper: View {
                         team1: createTeamMatchInfo(for: t1, color: .appAccent),
                         team2: createTeamMatchInfo(for: t2, color: .orange),
                         matchType: upcomingMatch.matchType,
-                        venue: upcomingMatch.venue ?? "Venue",
+                        venue: upcomingMatch.venueName ?? "Venue",
                         dateTime: upcomingMatch.startTime?.formatted(date: .abbreviated, time: .shortened) ?? "TBA"
                     )
                 )
@@ -46,7 +46,7 @@ struct HomeUpcomingMatchCardWrapper: View {
     private func createTeamMatchInfo(for team: Team, color: Color) -> TeamMatchInfo {
         return TeamMatchInfo(
             name: team.name,
-            shortName: String(team.name.prefix(3)).uppercased(),
+            shortName: team.teamCode ?? String(team.name.prefix(3)).uppercased(),
             color: color,
             score: "",
             overs: "",

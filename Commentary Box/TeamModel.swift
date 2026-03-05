@@ -10,6 +10,7 @@ struct Team: Codable, Identifiable {
     let country: String?
     let homeCity: String?
     let createdAt: Date?
+    let leagueId: Int?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -21,6 +22,7 @@ struct Team: Codable, Identifiable {
         case country
         case homeCity = "home_city"
         case createdAt = "created_at"
+        case leagueId = "league_id"
     }
 }
 
@@ -34,6 +36,7 @@ extension Team {
         teamCode: "IND",
         country: "India",
         homeCity: nil,
-        createdAt: Date()
+        createdAt: Date(),
+        leagueId: nil
     )
 }

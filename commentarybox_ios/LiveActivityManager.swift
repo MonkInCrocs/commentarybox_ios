@@ -15,13 +15,97 @@ class LiveActivityManager: ObservableObject {
         }
     }
     
+    @Published var selectedLeagueId: String? = nil
+    
     private var lastSavedToken: String?
     private var pushToStartTokenTask: Task<Void, Never>?
+    private var subscriptionCancellable: AnyCancellable?
     
     private init() {
         // If enabled in settings, start observing immediately on app launch
         if isActivityEnabled {
             observePushToStartToken()
+        }
+        
+        // Fetch initial league selection
+        Task {
+            await fetchInitialState()
+        }
+        
+        setupSubscriptionObserver()
+    }
+    
+    private func setupSubscriptionObserver() {
+        subscriptionCancellable = SubscriptionManager.shared.$isPremium
+            .dropFirst() // Skip initial value
+            .receive(on: RunLoop.main)
+            .sink { [weak self] isPremium in
+                if !isPremium {
+                    print("⚠️ [LiveActivityManager] Subscription expired. Cleaning up...")
+                    Task {
+                        await self?.disableLiveActivity()
+                        await self?.deleteTokensFromSupabase()
+                    }
+                }
+            }
+    }
+    
+    func fetchInitialState() async {
+        guard let userId = SupabaseManager.shared.client.auth.currentSession?.user.id else { return }
+        do {
+            let response: PostgrestResponse<[TokenData]> = try await SupabaseManager.shared.client
+                .from("live_activity_tokens")
+                .select()
+                .eq("user_id", value: userId)
+                .limit(1)
+                .execute()
+            
+            if let data = response.value.first {
+                await MainActor.run {
+                    self.selectedLeagueId = data.league_id
+                }
+            }
+        } catch {
+            print("❌ [Supabase] Error fetching initial Live Activity state: \(error)")
+        }
+    }
+    
+    func updateSelectedLeague(leagueId: String?) async {
+        guard let userId = SupabaseManager.shared.client.auth.currentSession?.user.id else { return }
+        
+        // Update local state first for immediate UI response
+        await MainActor.run {
+            self.selectedLeagueId = leagueId
+        }
+        
+        do {
+            // 1. Fetch current data to preserve tokens
+            let response: PostgrestResponse<[TokenData]> = try await SupabaseManager.shared.client
+                .from("live_activity_tokens")
+                .select()
+                .eq("user_id", value: userId)
+                .limit(1)
+                .execute()
+            
+            var tokenData = response.value.first ?? TokenData(
+                user_id: userId,
+                push_to_start_token: nil,
+                activity_token: nil,
+                device_type: "ios",
+                league_id: nil
+            )
+            
+            tokenData.league_id = leagueId
+            
+            // 2. Upsert
+            try await SupabaseManager.shared.client
+                .from("live_activity_tokens")
+                .upsert(tokenData)
+                .execute()
+            
+            print("✅ [Supabase] League selection updated to: \(leagueId ?? "none")")
+        } catch {
+            print("❌ [Supabase] Error updating league selection: \(error)")
         }
     }
     
@@ -38,7 +122,10 @@ class LiveActivityManager: ObservableObject {
     }
     
     func disableLiveActivity() async {
+        pushToStartTokenTask?.cancel()
+        pushToStartTokenTask = nil
         await stopLiveActivity()
+        await clearTokensFromSupabase()
         await MainActor.run {
             self.isActivityEnabled = false
             self.lastSavedToken = nil
@@ -95,6 +182,10 @@ class LiveActivityManager: ObservableObject {
     }
     
     func saveTokenToSupabase(token: String, type: String, leagueId: Int?) async {
+        guard isActivityEnabled else {
+            print("⚠️ [LiveActivityManager] Skipping token save because activity is disabled.")
+            return
+        }
         guard let userId = SupabaseManager.shared.client.auth.currentSession?.user.id else { return }
         
         // 1. Fetch existing rows to preserve other token
@@ -143,6 +234,40 @@ class LiveActivityManager: ObservableObject {
             
         } catch {
             print("❌ Error saving token: \(error)")
+        }
+    }
+    
+    func clearTokensFromSupabase() async {
+        guard let userId = SupabaseManager.shared.client.auth.currentSession?.user.id else { return }
+        
+        do {
+            // Nullify the tokens instead of deleting the entire record to preserve user preferences (like league_id)
+            let updateData: [String: String?] = ["push_to_start_token": nil, "activity_token": nil]
+            try await SupabaseManager.shared.client
+                .from("live_activity_tokens")
+                .update(updateData)
+                .eq("user_id", value: userId)
+                .execute()
+            
+            print("✅ [Supabase] Tokens cleared for user \(userId)")
+        } catch {
+            print("❌ [Supabase] Error clearing tokens: \(error)")
+        }
+    }
+
+    func deleteTokensFromSupabase() async {
+        guard let userId = SupabaseManager.shared.client.auth.currentSession?.user.id else { return }
+        
+        do {
+            try await SupabaseManager.shared.client
+                .from("live_activity_tokens")
+                .delete()
+                .eq("user_id", value: userId)
+                .execute()
+            
+            print("✅ [Supabase] All tokens deleted for user \(userId)")
+        } catch {
+            print("❌ [Supabase] Error deleting tokens: \(error)")
         }
     }
 }

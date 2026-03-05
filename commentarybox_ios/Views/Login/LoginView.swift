@@ -42,6 +42,18 @@ struct LoginView: View {
                 .foregroundStyle(.secondary)
 
             SignInView()
+            
+            Button {
+                if let url = URL(string: "https://roguestudios21.github.io/commentary-box-website/privacy.html") {
+                    UIApplication.shared.open(url)
+                }
+            } label: {
+                Text("Privacy Policy")
+                    .font(.appCaption(size: 12))
+                    .foregroundStyle(.appAccent)
+                    .underline()
+            }
+            .padding(.top, 8)
 
         }
         .padding()

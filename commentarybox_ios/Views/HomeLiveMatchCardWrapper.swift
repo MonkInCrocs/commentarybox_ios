@@ -13,9 +13,9 @@ struct HomeLiveMatchCardWrapper: View {
                     match: LiveMatchCardData(
                         status: liveMatch.status ?? "LIVE",
                         matchType: liveMatch.matchType ?? "Match",
-                        team1: createTeamMatchInfo(for: t1, score: "Live", overs: "Scorecard"),
-                        team2: createTeamMatchInfo(for: t2, score: "-", overs: ""),
-                        stickerText: "Live Action",
+                        team1: createTeamMatchInfo(for: t1, score: "\(liveMatch.team1Runs ?? 0)/\(liveMatch.team1Wickets ?? 0)", overs: "\(liveMatch.team1Overs ?? 0.0)"),
+                        team2: createTeamMatchInfo(for: t2, score: "\(liveMatch.team2Runs ?? 0)/\(liveMatch.team2Wickets ?? 0)", overs: "\(liveMatch.team2Overs ?? 0.0)"),
+                        stickerText: liveMatch.status ?? "Live Action",
                         bowlerName: "Bowler",
                         strikerName: "Batsman",
                         runsMade: "50",
@@ -52,7 +52,7 @@ struct HomeLiveMatchCardWrapper: View {
     private func createTeamMatchInfo(for team: Team, score: String, overs: String) -> TeamMatchInfo {
         return TeamMatchInfo(
             name: team.name,
-            shortName: String(team.name.prefix(3)).uppercased(),
+            shortName: team.teamCode ?? String(team.name.prefix(3)).uppercased(),
             color: .appAccent,
             score: score,
             overs: overs,

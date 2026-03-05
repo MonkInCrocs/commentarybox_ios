@@ -2,8 +2,8 @@ import Foundation
 
 // MARK: - Match Details (Sub-Models)
 struct BattingStat: Codable, Identifiable {
-    let id: UUID
-    let matchId: Int? // Changed to Int
+    let id: Int
+    let matchId: Int?
     let teamId: Int?
     let playerId: Int?
     let status: String? 
@@ -25,8 +25,8 @@ struct BattingStat: Codable, Identifiable {
 }
 
 struct BowlingStat: Codable, Identifiable {
-    let id: UUID
-    let matchId: Int? // Changed to Int
+    let id: Int
+    let matchId: Int?
     let teamId: Int?
     let playerId: Int?
     let overs: Double?
@@ -113,26 +113,56 @@ struct DBLiveMatch: Codable, Identifiable {
     let matchId: Int
     let matchType: String?
     let startTimeString: String?
-    let venue: Int? // Venue is integer here
+    let venueId: Int?
     let toss: String?
     let status: String?
     let lastUpdatedString: String?
     let team1Id: Int?
     let team2Id: Int?
+    let team1Runs: Int?
+    let team1Wickets: Int?
+    let team1Overs: Double?
+    let team2Runs: Int?
+    let team2Wickets: Int?
+    let team2Overs: Double?
+    let live: Bool?
+
+    // Joins
+    let venue: MinimalVenue?
+    let team1: MinimalTeam?
+    let team2: MinimalTeam?
 
     var startTime: Date? {
         guard let dateString = startTimeString else { return nil }
         return PostgresDateFormatter.date(from: dateString)
     }
 
+    var venueName: String? { venue?.name }
+    var team1Name: String? { team1?.teamCode ?? team1?.name }
+    var team2Name: String? { team2?.teamCode ?? team2?.name }
+    
+    var formattedScore: String {
+        return "\(team1Runs ?? 0)/\(team1Wickets ?? 0)"
+    }
+
     enum CodingKeys: String, CodingKey {
         case matchId = "match_id"
         case matchType = "match_type"
         case startTimeString = "start_time"
-        case venue, toss, status
+        case venueId = "venue"
+        case venue = "venues"
+        case team1 = "team1"
+        case team2 = "team2"
+        case toss, status, live
         case lastUpdatedString = "last_updated"
         case team1Id = "team1_id"
         case team2Id = "team2_id"
+        case team1Runs = "team1_runs"
+        case team1Wickets = "team1_wickets"
+        case team1Overs = "team1_overs"
+        case team2Runs = "team2_runs"
+        case team2Wickets = "team2_wickets"
+        case team2Overs = "team2_overs"
     }
 }
 
@@ -142,6 +172,18 @@ struct MinimalVenue: Codable {
 
 struct MinimalTeam: Codable {
     let name: String?
+    let teamCode: String?
+    let imagePath: String?
+    let altImagePath: String?
+    let teamFlag: String?
+    
+    enum CodingKeys: String, CodingKey {
+        case name
+        case teamCode = "team_code"
+        case imagePath = "image_path"
+        case altImagePath = "alt_image_path"
+        case teamFlag = "team_flag"
+    }
 }
 
 struct PreviousMatch: Codable, Identifiable {
@@ -153,6 +195,10 @@ struct PreviousMatch: Codable, Identifiable {
     let note: String?
     let team1Runs: Int?
     let team2Runs: Int?
+    let team1Wickets: Int?
+    let team2Wickets: Int?
+    let team1Overs: Double?
+    let team2Overs: Double?
     let tosswonId: Int?
     let archivedAtString: String?
     let team1Id: Int?
@@ -163,6 +209,8 @@ struct PreviousMatch: Codable, Identifiable {
     // Joins
     let venue: MinimalVenue?
     let tosswon: MinimalTeam?
+    let team1: MinimalTeam?
+    let team2: MinimalTeam?
 
     var startTime: Date? {
         guard let startTimeString = startTimeString else { return nil }
@@ -170,7 +218,9 @@ struct PreviousMatch: Codable, Identifiable {
     }
     
     var venueName: String? { venue?.name }
-    var tossWinnerName: String? { tosswon?.name }
+    var tossWinnerName: String? { tosswon?.teamCode ?? tosswon?.name }
+    var team1Name: String? { team1?.teamCode ?? team1?.name }
+    var team2Name: String? { team2?.teamCode ?? team2?.name }
 
     enum CodingKeys: String, CodingKey {
         case id, note, status
@@ -183,10 +233,16 @@ struct PreviousMatch: Codable, Identifiable {
         case tosswon = "toss_won"
         case team1Runs = "team1_runs"
         case team2Runs = "team2_runs"
+        case team1Wickets = "team1_wickets"
+        case team2Wickets = "team2_wickets"
+        case team1Overs = "team1_overs"
+        case team2Overs = "team2_overs"
         case archivedAtString = "archived_at"
         case team1Id = "team1_id"
         case team2Id = "team2_id"
         case winnerId = "winner"
+        case team1 = "team1"
+        case team2 = "team2"
     }
 }
 
@@ -195,22 +251,36 @@ struct DBUpcomingMatch: Codable, Identifiable {
     let matchId: Int
     let matchType: String
     let startTimeString: String
-    let venue: String?
+    let venueId: Int?
     let status: String?
     let team1Id: Int?
     let team2Id: Int?
-
+    let live: Bool?
+    
+    // Joins
+    let venue: MinimalVenue?
+    let team1: MinimalTeam?
+    let team2: MinimalTeam?
+    
     var startTime: Date? {
         return PostgresDateFormatter.date(from: startTimeString)
     }
+    
+    var venueName: String? { venue?.name }
+    var team1Name: String? { team1?.teamCode ?? team1?.name }
+    var team2Name: String? { team2?.teamCode ?? team2?.name }
 
     enum CodingKeys: String, CodingKey {
-        case id, venue, status
+        case id, status, live
         case matchId = "match_id"
         case matchType = "match_type"
         case startTimeString = "start_time"
+        case venueId = "venue"
+        case venue = "venues"
         case team1Id = "team1_id"
         case team2Id = "team2_id"
+        case team1 = "team1"
+        case team2 = "team2"
     }
 }
 
@@ -222,12 +292,19 @@ struct DetailedMatchData {
     let venue: String?
     let startTime: Date?
     let status: String?
+    let team1Name: String?
+    let team1Code: String?
+    let team2Name: String?
+    let team2Code: String?
+    let team1Runs: Int?
+    let team1Wickets: Int?
+    let team1Overs: Double?
+    let team2Runs: Int?
+    let team2Wickets: Int?
+    let team2Overs: Double?
     
     let batting: [BattingStat]
     let bowling: [BowlingStat]
-    let wickets: [Wicket]
-    let powerplays: [Powerplay]
-    let partnerships: [Partnership]
     
     static let dummy = DetailedMatchData(
         matchId: 1,
@@ -237,11 +314,18 @@ struct DetailedMatchData {
         venue: "Lord's, London",
         startTime: Date(),
         status: "Match Ended",
+        team1Name: "Team 1",
+        team1Code: "T1",
+        team2Name: "Team 2",
+        team2Code: "T2",
+        team1Runs: 250,
+        team1Wickets: 4,
+        team1Overs: 50.0,
+        team2Runs: 248,
+        team2Wickets: 10,
+        team2Overs: 49.5,
         batting: [],
-        bowling: [],
-        wickets: [],
-        powerplays: [],
-        partnerships: []
+        bowling: []
     )
 }
 

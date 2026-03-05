@@ -15,8 +15,11 @@ struct commentarybox_iosApp: App {
     @StateObject private var subscriptionManager = SubscriptionManager.shared
     
     init() {
-        _ = LiveActivityManager.shared // Initialize to start observing if enabled
+        // Configure RevenueCat first before any other managers are accessed
         Purchases.configure(withAPIKey: "appl_CzVcSVCNuPMnUUjsWQeIdNZqoFo")
+        SubscriptionManager.shared.setup()
+        
+        _ = LiveActivityManager.shared // Initialize to start observing if enabled
         configureAds()
         ATTConsent.requestTracking()
     }

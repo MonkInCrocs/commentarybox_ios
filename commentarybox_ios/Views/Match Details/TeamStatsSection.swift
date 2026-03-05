@@ -26,23 +26,6 @@ struct TeamStatsSection: View {
                 BowlerTableView(bowlers: teamBowling)
             }
             
-            // Fall of Wickets (where team_id is the batting team)
-            let teamWickets = data.wickets.filter { $0.teamId == teamId }
-            if !teamWickets.isEmpty {
-                FallOfWicketsView(wickets: teamWickets)
-            }
-            
-            // Powerplay (batting team)
-            let teamPowerplays = data.powerplays.filter { $0.teamId == teamId }
-            if !teamPowerplays.isEmpty {
-                PowerplaysView(powerplays: teamPowerplays)
-            }
-            
-            // Partnerships (batting team)
-            let teamPartnerships = data.partnerships.filter { $0.teamId == teamId }
-            if !teamPartnerships.isEmpty {
-                PartnershipsView(partnerships: teamPartnerships)
-            }
         }
     }
 }

@@ -19,9 +19,11 @@ struct AdBannerView: View {
 struct BannerViewControllerRepresentable: UIViewControllerRepresentable {
     @State private var viewWidth: CGFloat = .zero
     
-    // Test ID: ca-app-pub-3940256099942544/2934735716
-    // Replace with actual ID when provided
-    private let adUnitID = "ca-app-pub-3940256099942544/2934735716"
+    #if DEBUG
+    private let adUnitID = "ca-app-pub-3940256099942544/2934735716" // test
+    #else
+    private let adUnitID = "ca-app-pub-6674208206430163/4147081109"
+    #endif
     
     func makeUIViewController(context: Context) -> UIViewController {
         let bannerViewController = UIViewController()

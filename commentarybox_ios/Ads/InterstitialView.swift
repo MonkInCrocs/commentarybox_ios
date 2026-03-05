@@ -9,14 +9,25 @@ import Combine
 
 @MainActor
 class InterstitialAdLoader: NSObject, ObservableObject, FullScreenContentDelegate {
-    @Published var interstitial: InterstitialAd?
+    static let shared = InterstitialAdLoader()
     
-    // Test ID: ca-app-pub-3940256099942544/4411468910
-    // Replace with actual ID when provided
-    private let adUnitID = "ca-app-pub-3940256099942544/4411468910"
+    @Published var interstitial: InterstitialAd?
+    private var lastAdShowTime: Date?
+    
+    #if DEBUG
+    private let adUnitID = "ca-app-pub-3940256099942544/4411468910" // test
+    #else
+    private let adUnitID = "ca-app-pub-6674208206430163/7974210706"
+    #endif
+    
+    override init() {
+        super.init()
+        loadAd()
+    }
     
     func loadAd() {
         if SubscriptionManager.shared.isPremium { return }
+        if interstitial != nil { return } // Already loading or loaded
         
         let request = Request()
         // The completion handler is nonisolated and escaping
@@ -33,6 +44,20 @@ class InterstitialAdLoader: NSObject, ObservableObject, FullScreenContentDelegat
         }
     }
     
+    func showAdWithCooldown(interval: TimeInterval = 300) {
+        if SubscriptionManager.shared.isPremium { return }
+        
+        if let lastShow = lastAdShowTime {
+            let elapsed = Date().timeIntervalSince(lastShow)
+            if elapsed < interval {
+                print("Ad cooldown in effect: \(Int(interval - elapsed))s remaining")
+                return
+            }
+        }
+        
+        showAd()
+    }
+    
     func showAd() {
         if SubscriptionManager.shared.isPremium { 
             print("User is premium, not showing interstitial")
@@ -42,6 +67,7 @@ class InterstitialAdLoader: NSObject, ObservableObject, FullScreenContentDelegat
         if let ad = interstitial {
             if let root = getRootViewController() {
                 ad.present(from: root)
+                lastAdShowTime = Date()
             }
         } else {
             print("Ad wasn't ready")

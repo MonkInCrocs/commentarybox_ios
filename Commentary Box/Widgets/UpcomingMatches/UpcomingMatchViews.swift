@@ -15,13 +15,13 @@ struct UpcomingMatchSmallView: View {
             
             
             HStack {
-                TeamLogoView(data: match.team1LogoData, size: 50)
+                WidgetTeamLogoView(data: match.team1LogoData, size: 50)
                 
                 Text("vs")
                     .font(.custom(WidgetConstants.titleFont, size: 12))
                     .foregroundColor(.white)
                 
-                TeamLogoView(data: match.team2LogoData, size: 50)
+                WidgetTeamLogoView(data: match.team2LogoData, size: 50)
             }
             
             Spacer()
@@ -40,24 +40,17 @@ struct UpcomingMatchLargeView: View {
     var body: some View {
         VStack(spacing: 0) {
             WidgetHeader(title: "Upcoming Matches")
+                .padding(.bottom, 6)
             
-            VStack(spacing: 4) {
+            VStack(spacing: 2) {
                 ForEach(data.matches.prefix(3)) { match in
-                    VStack(spacing: 4) {
-                        HStack(alignment: .bottom) {
-                            VStack(alignment: .leading) {
-                                TeamLogoView(data: match.team1LogoData, size: 50)
-                                Text(match.team1Name)
-                                    .font(.custom(WidgetConstants.titleFont, size: 18))
-                            }
-                            Spacer()
-                            VStack(alignment: .trailing) {
-                                TeamLogoView(data: match.team2LogoData, size: 50)
-                                Text(match.team2Name)
-                                    .font(.custom(WidgetConstants.titleFont, size: 18))
-                            }
-                        }
-                        
+                    LargeMatchRow(
+                        team1Name: match.team1Name,
+                        team1LogoData: match.team1LogoData,
+                        team2Name: match.team2Name,
+                        team2LogoData: match.team2LogoData,
+                        showDivider: match.id != data.matches.prefix(3).last?.id
+                    ) {
                         HStack {
                             Text(match.startTime.formatted(date: .abbreviated, time: .omitted).uppercased())
                                 .font(.custom(WidgetConstants.valueFont, size: 14))
@@ -66,12 +59,6 @@ struct UpcomingMatchLargeView: View {
                             Text(match.venueName)
                                 .font(.custom("Sansation-Regular", size: 14))
                                 .foregroundColor(.gray)
-                        }
-                        
-                        if match.id != data.matches.prefix(3).last?.id {
-                            Divider()
-                                .background(Color.white.opacity(0.3))
-                                .padding(.top, 4)
                         }
                     }
                 }
@@ -103,28 +90,6 @@ struct UpcomingMatchRectangularView: View {
             Text(match.startTime.formatted(date: .abbreviated, time: .omitted).uppercased())
                 .font(.custom(WidgetConstants.valueFont, size: 18))
                 .foregroundColor(.secondary)
-            }
-        }
-    }
-}
-
-// Minimal TeamLogoView for widget if not already available or shared
-struct TeamLogoView: View {
-    let data: Data?
-    let size: CGFloat
-    
-    var body: some View {
-        Group {
-            if let data = data, let uiImage = UIImage(data: data) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: size, height: size)
-                    .clipShape(RoundedRectangle(cornerRadius: size / 4))
-            } else {
-                RoundedRectangle(cornerRadius: size / 4)
-                    .fill(Color.white)
-                    .frame(width: size, height: size)
             }
         }
     }

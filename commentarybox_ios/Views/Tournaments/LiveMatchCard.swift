@@ -68,29 +68,6 @@ struct LiveMatchCard: View {
                         strikerName: match.strikerName
                     )
                 }
-                
-                // Stats & Win Probability
-                VStack(spacing: 8) {
-                    Divider()
-                        .opacity(0.5)
-
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Striker: **\(match.strikerName)**")
-                            Text("Bowler: \(match.bowlerName)")
-                        }
-                        .font(.appCaption(size: 11))
-                        .foregroundStyle(.secondary)
-                        
-                        Spacer()
-                        
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text("Win Prob: **\(match.winProbability)**")
-                                .foregroundStyle(.appAccent)
-                        }
-                        .font(.appNumber(size: 11))
-                    }
-                }
             }
             .padding()
         }
@@ -117,7 +94,7 @@ private func teamView(
                 size: 70
             )
             
-            Text(team.name)
+            Text(team.shortName)
                 .font(.appHeadline(size: 16))
                 .multilineTextAlignment(.center)
         }
@@ -126,10 +103,6 @@ private func teamView(
             .font(.appNumber(size: 20))
         
         Text("Ov \(team.overs)")
-            .font(.appNumber(size: 12))
-            .foregroundStyle(.secondary)
-        
-        Text("RR \(team.runRate)")
             .font(.appNumber(size: 12))
             .foregroundStyle(.secondary)
     }

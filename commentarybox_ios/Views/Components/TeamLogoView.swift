@@ -18,13 +18,24 @@ struct TeamLogoView: View {
         
         Group {
             if let logoString = finalUrl, let url = URL(string: logoString) {
-                AsyncImage(url: url) { image in
-                    image.resizable()
-                         .aspectRatio(contentMode: .fit)
-                } placeholder: {
-                    ProgressView()
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .empty:
+                        ProgressView()
+                            .frame(width: size, height: size)
+                    case .success(let image):
+                        image.resizable()
+                             .aspectRatio(contentMode: .fit)
+                             .frame(width: size, height: size)
+                    case .failure:
+                        Image(systemName: systemImage)
+                            .font(.system(size: size * 0.8))
+                            .foregroundColor(.appAccent)
+                            .frame(width: size, height: size)
+                    @unknown default:
+                        EmptyView()
+                    }
                 }
-                .frame(width: size, height: size)
             } else {
                 Image(systemName: systemImage)
                     .font(.system(size: size * 0.8))

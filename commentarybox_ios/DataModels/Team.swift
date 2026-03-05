@@ -39,7 +39,7 @@ enum PlayerRankingType: String, CaseIterable, Identifiable, Codable {
 }
 
 enum RankingMatchFormat: String, CaseIterable, Identifiable, Codable {
-    case test = "Test"
+    case test = "TEST"
     case odi = "ODI"
     case t20i = "T20I"
 

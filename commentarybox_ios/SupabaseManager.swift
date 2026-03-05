@@ -18,6 +18,7 @@ struct UserProfile: Codable, Equatable {
     var ipl_team_id: Int?
     var fav_player_id: Int?
     var mini_challenge_score: Int?
+    var is_premium: Bool?
     
     enum CodingKeys: String, CodingKey {
         case id
@@ -26,6 +27,7 @@ struct UserProfile: Codable, Equatable {
         case ipl_team_id
         case fav_player_id
         case mini_challenge_score
+        case is_premium
     }
 }
 
@@ -86,6 +88,26 @@ final class SupabaseManager: ObservableObject {
         self.userProfile = profile
     }
 
+    func updatePremiumStatus(isPremium: Bool) async {
+        guard let userId = client.auth.currentSession?.user.id else { return }
+        
+        do {
+            try await client
+                .from("users")
+                .update(["is_premium": isPremium])
+                .eq("id", value: userId.uuidString)
+                .execute()
+            
+            if var profile = userProfile {
+                profile.is_premium = isPremium
+                self.userProfile = profile
+            }
+            print("✅ [Supabase] Premium status updated in DB: \(isPremium)")
+        } catch {
+            print("❌ [Supabase] Error updating premium status: \(error)")
+        }
+    }
+
     func signOut() async throws {
         try await client.auth.signOut()
         isAuthenticated = false
@@ -111,18 +133,27 @@ final class SupabaseManager: ObservableObject {
     }
 
     func fetchTeams(type: String? = nil) async throws -> [Team] {
-        let tableName = (type?.lowercased() == "ipl") ? "IPL_teams" : "teams"
-        let response: PostgrestResponse<[Team]> = try await client
-            .from(tableName)
-            .select()
-            .execute()
-        return response.value
+        let query = client.from("teams").select()
+        
+        if type?.lowercased() == "ipl" {
+            let response: PostgrestResponse<[Team]> = try await query
+                .eq("league_id", value: 1)
+                .execute()
+            return response.value
+        } else if type?.lowercased() == "national" {
+            let response: PostgrestResponse<[Team]> = try await query
+                .or("league_id.neq.1,league_id.is.null")
+                .execute()
+            return response.value
+        } else {
+            let response: PostgrestResponse<[Team]> = try await query.execute()
+            return response.value
+        }
     }
 
     func fetchTeam(id: Int, isIpl: Bool = false) async throws -> Team? {
-        let tableName = isIpl ? "IPL_teams" : "teams"
         let response: PostgrestResponse<[Team]> = try await client
-            .from(tableName)
+            .from("teams")
             .select()
             .eq("id", value: id)
             .execute()
@@ -145,6 +176,16 @@ final class SupabaseManager: ObservableObject {
             .eq("team_id", value: id)
             .execute()
         return response.value.first
+    }
+
+    func fetchStandings(seasonId: Int) async throws -> [LeagueStanding] {
+        let response: PostgrestResponse<[LeagueStanding]> = try await client
+            .from("league_standings")
+            .select("*, teams(*)")
+            .eq("season_id", value: seasonId)
+            .order("position", ascending: true)
+            .execute()
+        return response.value
     }
 
     func fetchPlayers(for teamId: Int? = nil) async throws -> [Player] {
@@ -200,7 +241,8 @@ final class SupabaseManager: ObservableObject {
     func fetchLiveMatches() async throws -> [DBLiveMatch] {
         let response: PostgrestResponse<[DBLiveMatch]> = try await client
             .from("live_matches")
-            .select()
+            .select("*, venues:venues(name), team1:teams!team1_id(name, team_code), team2:teams!team2_id(name, team_code)")
+            .order("start_time", ascending: false)
             .execute()
         return response.value
     }
@@ -208,7 +250,7 @@ final class SupabaseManager: ObservableObject {
     func fetchUpcomingMatches() async throws -> [DBUpcomingMatch] {
         let response: PostgrestResponse<[DBUpcomingMatch]> = try await client
             .from("upcoming_matches")
-            .select()
+            .select("*, venues:venues(name), team1:teams!team1_id(name, team_code), team2:teams!team2_id(name, team_code)")
             .order("start_time", ascending: true)
             .execute()
         return response.value
@@ -217,8 +259,8 @@ final class SupabaseManager: ObservableObject {
     func fetchPreviousMatches() async throws -> [PreviousMatch] {
         let response: PostgrestResponse<[PreviousMatch]> = try await client
             .from("previous_matches")
-            .select("*, venues:venues(name), toss_won:teams!tosswon_id(name)")
-            .order("archived_at", ascending: false)
+            .select("*, venues:venues(name), toss_won:teams!tosswon_id(name, team_code), team1:teams!team1_id(name, team_code), team2:teams!team2_id(name, team_code)")
+            .order("start_time", ascending: false)
             .execute()
         return response.value
     }
@@ -308,7 +350,7 @@ final class SupabaseManager: ObservableObject {
         if isLive {
             let response: PostgrestResponse<[DBLiveMatch]> = try await client
                 .from("live_matches")
-                .select()
+                .select("*, venues:venues(name), team1:teams!team1_id(name, team_code), team2:teams!team2_id(name, team_code)")
                 .eq("match_id", value: matchId)
                 .execute()
             
@@ -319,42 +361,6 @@ final class SupabaseManager: ObservableObject {
             // Fetch stats using matchId
             let batting = try await fetchBattingStats(prefix: prefix, matchId: matchId)
             let bowling = try await fetchBowlingStats(prefix: prefix, matchId: matchId)
-            let wickets = try await fetchWicketStats(prefix: prefix, matchId: matchId)
-            let powerplays = try await fetchPowerplayStats(prefix: prefix, matchId: matchId)
-            let partnerships = try await fetchPartnershipStats(prefix: prefix, matchId: matchId)
-            
-            return DetailedMatchData(
-                matchId: match.matchId,
-                matchType: match.matchType,
-                team1Id: match.team1Id,
-                team2Id: match.team2Id,
-                venue: nil, // Live match venue is Int, we might need a lookup if needed by UI
-                startTime: match.startTime,
-                status: match.status,
-                batting: batting,
-                bowling: bowling,
-                wickets: wickets,
-                powerplays: powerplays,
-                partnerships: partnerships
-            )
-            
-        } else {
-            let response: PostgrestResponse<[PreviousMatch]> = try await client
-                .from("previous_matches")
-                .select("*, venues:venues(name), toss_won:teams!tosswon_id(name)")
-                .eq("match_id", value: matchId)
-                .execute()
-            
-            guard let match = response.value.first else {
-                throw NSError(domain: "SupabaseManager", code: 404, userInfo: [NSLocalizedDescriptionKey: "Match not found"])
-            }
-            
-            // Fetch stats using matchId
-            let batting = try await fetchBattingStats(prefix: prefix, matchId: matchId)
-            let bowling = try await fetchBowlingStats(prefix: prefix, matchId: matchId)
-            let wickets = try await fetchWicketStats(prefix: prefix, matchId: matchId)
-            let powerplays = try await fetchPowerplayStats(prefix: prefix, matchId: matchId)
-            let partnerships = try await fetchPartnershipStats(prefix: prefix, matchId: matchId)
             
             return DetailedMatchData(
                 matchId: match.matchId,
@@ -364,11 +370,55 @@ final class SupabaseManager: ObservableObject {
                 venue: match.venueName,
                 startTime: match.startTime,
                 status: match.status,
+                team1Name: match.team1?.name,
+                team1Code: match.team1?.teamCode,
+                team2Name: match.team2?.name,
+                team2Code: match.team2?.teamCode,
+                team1Runs: match.team1Runs,
+                team1Wickets: match.team1Wickets,
+                team1Overs: match.team1Overs,
+                team2Runs: match.team2Runs,
+                team2Wickets: match.team2Wickets,
+                team2Overs: match.team2Overs,
                 batting: batting,
-                bowling: bowling,
-                wickets: wickets,
-                powerplays: powerplays,
-                partnerships: partnerships
+                bowling: bowling
+            )
+            
+        } else {
+            let response: PostgrestResponse<[PreviousMatch]> = try await client
+                .from("previous_matches")
+                .select("*, venues:venues(name), toss_won:teams!tosswon_id(name, team_code), team1:teams!team1_id(name, team_code), team2:teams!team2_id(name, team_code)")
+                .eq("match_id", value: matchId)
+                .execute()
+            
+            guard let match = response.value.first else {
+                throw NSError(domain: "SupabaseManager", code: 404, userInfo: [NSLocalizedDescriptionKey: "Match not found"])
+            }
+            
+            // Fetch stats using matchId
+            let batting = try await fetchBattingStats(prefix: prefix, matchId: matchId)
+            let bowling = try await fetchBowlingStats(prefix: prefix, matchId: matchId)
+            
+            return DetailedMatchData(
+                matchId: match.matchId,
+                matchType: match.matchType,
+                team1Id: match.team1Id,
+                team2Id: match.team2Id,
+                venue: match.venueName,
+                startTime: match.startTime,
+                status: match.status,
+                team1Name: match.team1?.name,
+                team1Code: match.team1?.teamCode,
+                team2Name: match.team2?.name,
+                team2Code: match.team2?.teamCode,
+                team1Runs: match.team1Runs,
+                team1Wickets: match.team1Wickets,
+                team1Overs: match.team1Overs,
+                team2Runs: match.team2Runs,
+                team2Wickets: match.team2Wickets,
+                team2Overs: match.team2Overs,
+                batting: batting,
+                bowling: bowling
             )
         }
     }
@@ -391,32 +441,6 @@ final class SupabaseManager: ObservableObject {
         return response.value
     }
 
-    private func fetchWicketStats(prefix: String, matchId: Int) async throws -> [Wicket] {
-        let response: PostgrestResponse<[Wicket]> = try await client
-            .from("\(prefix)_wickets")
-            .select("*, players(*)")
-            .eq("match_id", value: matchId)
-            .execute()
-        return response.value
-    }
-
-    private func fetchPowerplayStats(prefix: String, matchId: Int) async throws -> [Powerplay] {
-        let response: PostgrestResponse<[Powerplay]> = try await client
-            .from("\(prefix)_powerplays")
-            .select()
-            .eq("match_id", value: matchId)
-            .execute()
-        return response.value
-    }
-
-    private func fetchPartnershipStats(prefix: String, matchId: Int) async throws -> [Partnership] {
-        let response: PostgrestResponse<[Partnership]> = try await client
-            .from("\(prefix)_partnerships")
-            .select("*, player1:players!player1_id(*), player2:players!player2_id(*)")
-            .eq("match_id", value: matchId)
-            .execute()
-        return response.value
-    }
     
     // MARK: - Mini Challenges
     
@@ -524,9 +548,11 @@ final class SupabaseManager: ObservableObject {
     
     func fetchLeaderboard(category: String, limit: Int = 10) async throws -> [LeaderboardEntry] {
         // Fetch scores with user information for a specific category
+        // Use a left join (users(full_name)) instead of inner join (users!inner(full_name))
+        // so that deleted users still have their scores shown on the leaderboard.
         let response: PostgrestResponse<[AnyCodable]> = try await client
             .from("user_challenge_scores")
-            .select("score, users!inner(full_name)")
+            .select("score, users(full_name)")
             .eq("category", value: category)
             .order("score", ascending: false)
             .limit(limit)
@@ -535,9 +561,13 @@ final class SupabaseManager: ObservableObject {
         var entries: [LeaderboardEntry] = []
         for (index, item) in response.value.enumerated() {
             if let dict = item.value as? [String: Any],
-               let score = dict["score"] as? Int,
-               let usersDict = dict["users"] as? [String: Any],
-               let fullName = usersDict["full_name"] as? String {
+               let score = dict["score"] as? Int {
+                
+                // For deleted users, `users` might be nil or empty, or `full_name` might be nil
+                let usersDict = dict["users"] as? [String: Any]
+                let fetchedName = usersDict?["full_name"] as? String ?? ""
+                let fullName = fetchedName.isEmpty ? "Anonymous Player" : fetchedName
+                
                 entries.append(LeaderboardEntry(
                     userName: fullName,
                     score: score,
@@ -560,11 +590,166 @@ final class SupabaseManager: ObservableObject {
             .execute()
         
         return response.value.enumerated().map { (index, profile) in
-            LeaderboardEntry(
-                userName: profile.full_name ?? "Unknown",
+            let fetchedName = profile.full_name ?? ""
+            let fullName = fetchedName.isEmpty ? "Anonymous Player" : fetchedName
+            
+            return LeaderboardEntry(
+                userName: fullName,
                 score: profile.mini_challenge_score ?? 0,
                 rank: index + 1
             )
+        }
+    }
+
+    // MARK: - Real-time Observations
+
+    func observeTable(_ table: String) -> AsyncStream<Void> {
+        AsyncStream { continuation in
+            let channel = client.channel("public:\(table)")
+
+            _ = channel.onPostgresChange(AnyAction.self, schema: "public", table: table) { change in
+                print("🔔 [Supabase] Realtime change in \(table): \(change)")
+                continuation.yield()
+            }
+
+            Task {
+                try? await channel.subscribeWithError()
+            }
+
+            continuation.onTermination = { @Sendable _ in
+                Task {
+                    await self.client.removeChannel(channel)
+                }
+            }
+        }
+    }
+
+    func observeLiveMatches() -> AsyncThrowingStream<[DBLiveMatch], Error> {
+        AsyncThrowingStream { continuation in
+            let table = "live_matches"
+            let channel = client.channel("public:\(table)")
+
+            // Initial fetch
+            Task {
+                do {
+                    let matches = try await fetchLiveMatches()
+                    continuation.yield(matches)
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+
+            // Listen for changes
+            _ = channel.onPostgresChange(AnyAction.self, schema: "public", table: table) { _ in
+                Task {
+                    do {
+                        let matches = try await self.fetchLiveMatches()
+                        continuation.yield(matches)
+                    } catch {
+                        continuation.finish(throwing: error)
+                    }
+                }
+            }
+
+            Task {
+                do {
+                    try await channel.subscribeWithError()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+
+            continuation.onTermination = { @Sendable _ in
+                Task {
+                    await self.client.removeChannel(channel)
+                }
+            }
+        }
+    }
+
+    func observeUpcomingMatches() -> AsyncThrowingStream<[DBUpcomingMatch], Error> {
+        AsyncThrowingStream { continuation in
+            let table = "upcoming_matches"
+            let channel = client.channel("public:\(table)")
+
+            // Initial fetch
+            Task {
+                do {
+                    let matches = try await fetchUpcomingMatches()
+                    continuation.yield(matches)
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+
+            // Listen for changes
+            _ = channel.onPostgresChange(AnyAction.self, schema: "public", table: table) { _ in
+                Task {
+                    do {
+                        let matches = try await self.fetchUpcomingMatches()
+                        continuation.yield(matches)
+                    } catch {
+                        continuation.finish(throwing: error)
+                    }
+                }
+            }
+
+            Task {
+                do {
+                    try await channel.subscribeWithError()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+
+            continuation.onTermination = { @Sendable _ in
+                Task {
+                    await self.client.removeChannel(channel)
+                }
+            }
+        }
+    }
+
+    func observeDetailedMatchData(matchId: Int, isLive: Bool) -> AsyncStream<DetailedMatchData> {
+        AsyncStream { continuation in
+            let prefix = isLive ? "live" : "previous"
+            let matchTable = "\(prefix)_matches"
+            let battingTable = "\(prefix)_batting"
+            let bowlingTable = "\(prefix)_bowling"
+
+            let channel = client.channel("match-\(matchId)")
+
+            // Initial fetch
+            Task {
+                if let data = try? await fetchDetailedMatchData(matchId: matchId, isLive: isLive) {
+                    continuation.yield(data)
+                }
+            }
+
+            let refetch: @Sendable (AnyAction) -> Void = { _ in
+                Task {
+                    if let data = try? await self.fetchDetailedMatchData(matchId: matchId, isLive: isLive) {
+                        continuation.yield(data)
+                    }
+                }
+            }
+
+            _ = channel.onPostgresChange(AnyAction.self, schema: "public", table: matchTable,
+                                         filter: "match_id=eq.\(matchId)", callback: refetch)
+            _ = channel.onPostgresChange(AnyAction.self, schema: "public", table: battingTable,
+                                         filter: "match_id=eq.\(matchId)", callback: refetch)
+            _ = channel.onPostgresChange(AnyAction.self, schema: "public", table: bowlingTable,
+                                         filter: "match_id=eq.\(matchId)", callback: refetch)
+
+            Task {
+                try? await channel.subscribeWithError()
+            }
+
+            continuation.onTermination = { @Sendable _ in
+                Task {
+                    await self.client.removeChannel(channel)
+                }
+            }
         }
     }
 }

@@ -4,12 +4,14 @@ struct TournamentView: View {
     @State private var selectedTab: TournamentTab = .upcoming
     @State private var previousMatches: [PreviousMatch] = []
     @State private var upcomingMatches: [DBUpcomingMatch] = []
+    @State private var standings: [LeagueStanding] = []
     @State private var isLoading = false
     @State private var activeError: Error?
 
     enum TournamentTab: String, CaseIterable {
         case previous = "Previous"
         case upcoming = "Upcoming"
+        case pointsTable = "Points Table"
     }
 
     var body: some View {
@@ -32,7 +34,10 @@ struct TournamentView: View {
             }
         }
         .navigationTitle("Tournaments")
-        .task { await fetchMatches() }
+        .task { 
+            InterstitialAdLoader.shared.showAdWithCooldown()
+            await fetchMatches() 
+        }
         .onChange(of: selectedTab) { _, _ in Task { await fetchMatches() } }
     }
     
@@ -55,7 +60,8 @@ struct TournamentView: View {
 
     @ViewBuilder
     private var contentView: some View {
-        if selectedTab == .previous {
+        switch selectedTab {
+        case .previous:
             if previousMatches.isEmpty {
                 emptyStateView(icon: "sportscourt", message: "No previous matches")
             } else {
@@ -68,12 +74,36 @@ struct TournamentView: View {
                     .buttonStyle(.plain)
                 }
             }
-        } else {
+        case .upcoming:
             if upcomingMatches.isEmpty {
                 emptyStateView(icon: "calendar", message: "No upcoming matches")
             } else {
                 ForEach(upcomingMatches) { upcoming in
                     UpcomingMatchCardView(upcomingMatch: upcoming)
+                }
+            }
+        case .pointsTable:
+            if standings.isEmpty {
+                emptyStateView(icon: "list.number", message: "No standings available")
+            } else {
+                let groupedStandings = Dictionary(grouping: standings, by: { $0.stageName ?? "Primary Stage" })
+                
+                // Sort keys by the minimum position in each group to show stages with rank #1 first
+                let sortedKeys = groupedStandings.keys.sorted { key1, key2 in
+                    let minPos1 = groupedStandings[key1]?.map { $0.position }.min() ?? Int.max
+                    let minPos2 = groupedStandings[key2]?.map { $0.position }.min() ?? Int.max
+                    return minPos1 < minPos2
+                }
+                
+                ForEach(sortedKeys, id: \.self) { key in
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(key)
+                            .font(.appHeadline(size: 18))
+                            .padding(.top, 8)
+                        
+                        StandingsTableView(standings: (groupedStandings[key] ?? []).sorted(by: { $0.position < $1.position }))
+                    }
+                    .padding(.bottom, 16)
                 }
             }
         }
@@ -95,10 +125,15 @@ struct TournamentView: View {
         isLoading = true
         activeError = nil
         do {
-            if selectedTab == .previous {
+            switch selectedTab {
+            case .previous:
                 previousMatches = try await SupabaseManager.shared.fetchPreviousMatches()
-            } else {
+            case .upcoming:
                 upcomingMatches = try await SupabaseManager.shared.fetchUpcomingMatches()
+            case .pointsTable:
+                // Hardcoded season ID for now as per api response sample 
+                // In production this might come from a selected league/season context
+                standings = try await SupabaseManager.shared.fetchStandings(seasonId: 1770)
             }
         } catch {
             activeError = AppError.from(error)

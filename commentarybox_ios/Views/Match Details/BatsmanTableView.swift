@@ -75,7 +75,7 @@ struct BatsmanTableView: View {
 }
 #Preview {
     BatsmanTableView(batsmen: [
-        BattingStat(id: UUID(), matchId: 1, teamId: 1, playerId: 3, status: "c Smith b Hazlewood", runs: 49, balls: 40, fours: 3, sixes: 3, strikeRate: 122.5, player: .dummy),
-        BattingStat(id: UUID(), matchId: 1, teamId: 1, playerId: 4, status: "not out", runs: 89, balls: 90, fours: 10, sixes: 3, strikeRate: 98.89, player: .dummy)
+        BattingStat(id: 1, matchId: 1, teamId: 1, playerId: 3, status: "c Smith b Hazlewood", runs: 49, balls: 40, fours: 3, sixes: 3, strikeRate: 122.5, player: .dummy),
+        BattingStat(id: 2, matchId: 1, teamId: 1, playerId: 4, status: "not out", runs: 89, balls: 90, fours: 10, sixes: 3, strikeRate: 98.89, player: .dummy)
     ])
 }

@@ -52,14 +52,20 @@ struct MatchDetailsView: View {
         .navigationTitle(viewModel.matchData?.matchType ?? "Match Details")
         .navigationBarTitleDisplayMode(.inline)
         .task {
+            InterstitialAdLoader.shared.showAdWithCooldown()
             await viewModel.fetchMatchDetails(matchId: matchId, isLive: isLive)
+        }
+        .onDisappear {
+            viewModel.stopObservation()
         }
     }
     
     private func teamName(from data: DetailedMatchData, isTeam1: Bool) -> String {
-        // Since we don't have a combined name anymore, we just return placeholders
-        // or we could fetch team names in the view. For now, using placeholders.
-        return isTeam1 ? "Team 1" : "Team 2"
+        if isTeam1 {
+            return data.team1Code ?? data.team1Name ?? "Team 1"
+        } else {
+            return data.team2Code ?? data.team2Name ?? "Team 2"
+        }
     }
 }
 
